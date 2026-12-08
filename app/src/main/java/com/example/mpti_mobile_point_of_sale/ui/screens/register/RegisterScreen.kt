@@ -30,11 +30,13 @@ import com.example.mpti_mobile_point_of_sale.ui.components.CustomTextField
 import com.example.mpti_mobile_point_of_sale.ui.components.PrimaryButton
 import com.example.mpti_mobile_point_of_sale.ui.components.SocialSignInButton
 import com.example.mpti_mobile_point_of_sale.ui.theme.Mpti_mobile_point_of_saleTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun RegisterScreen(
     modifier: Modifier = Modifier,
-    onRegisterSuccess: (RegisterState) -> Unit = {}
+    onRegisterSuccess: (RegisterState) -> Unit = {},
+    onNavigateToLogin: () -> Unit = {}
 ) {
     val viewModel = remember { RegisterViewModel() }
     val state by viewModel.state.collectAsState()
@@ -103,11 +105,15 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+        
         PrimaryButton(
             text = "Register",
             onClick = {
-                if (viewModel.validateAndSubmit()) {
-                    onRegisterSuccess(state)
+                coroutineScope.launch {
+                    if (viewModel.validateAndSubmit(context)) {
+                        onRegisterSuccess(state)
+                    }
                 }
             }
         )
@@ -136,6 +142,12 @@ fun RegisterScreen(
                 Log.d("RegisterScreen", "Login with Google clicked")
             }
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        androidx.compose.material3.TextButton(onClick = onNavigateToLogin) {
+            Text("Already have an account? Login")
+        }
 
         Spacer(modifier = Modifier.height(32.dp))
     }
