@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.mpti_mobile_point_of_sale.ui.components.CustomTextField
@@ -93,14 +92,6 @@ fun RegisterScreen(
             keyboardType = KeyboardType.Phone,
             isError = state.phoneError != null,
             errorMessage = state.phoneError
-        )
-
-        CustomTextField(
-            value = state.password,
-            onValueChange = { viewModel.onPasswordChange(it, context) },
-            label = "Password",
-            keyboardType = KeyboardType.Password,
-            visualTransformation = PasswordVisualTransformation()
         )
 
         Spacer(modifier = Modifier.height(24.dp))

@@ -72,7 +72,7 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Welcome Back",
+            text = "Sign in",
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(bottom = 16.dp)
         )
@@ -89,8 +89,8 @@ fun LoginScreen(
         CustomTextField(
             value = state.email,
             onValueChange = { viewModel.onEmailChange(it) },
-            label = "Email Address",
-            keyboardType = KeyboardType.Email,
+            label = "Owner email or cashier referral code",
+            keyboardType = KeyboardType.Text,
             isError = state.emailError != null,
             errorMessage = state.emailError
         )
@@ -100,8 +100,8 @@ fun LoginScreen(
         CustomTextField(
             value = state.password,
             onValueChange = { viewModel.onPasswordChange(it) },
-            label = "Password",
-            keyboardType = KeyboardType.Password,
+            label = "PIN",
+            keyboardType = KeyboardType.NumberPassword,
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             isError = state.passwordError != null,
             errorMessage = state.passwordError,

@@ -12,11 +12,11 @@ import java.util.concurrent.TimeUnit
  */
 object DummyDataSeeder {
     private const val PREFS_NAME = "dummy_data_seed"
-    private const val KEY_SEEDED = "seeded_v1"
+    private const val KEY_SEEDED = "seeded_v2"
 
     private const val SHOP_ID = "dummy-toko-001"
-    private const val OWNER_ID = "dummy-pengguna-owner"
-    private const val CASHIER_ID = "dummy-pengguna-kasir"
+    private const val OWNER_ID = "dummy-pemilik-001"
+    private const val CASHIER_ID = "dummy-kasir-001"
     private const val PRODUCT_COFFEE_ID = "dummy-barang-kopi"
     private const val PRODUCT_TEA_ID = "dummy-barang-teh"
     private const val UNIT_COFFEE_ID = "dummy-satuan-kopi"
@@ -35,35 +35,33 @@ object DummyDataSeeder {
                 Toko(SHOP_ID, "Toko Contoh (DUMMY)", "Jl. Contoh No. 123", System.currentTimeMillis())
             )
 
-            // DUMMY TABLE: pengguna
-            database.penggunaDao().insert(
-                Pengguna(
-                    penggunaId = OWNER_ID,
+            // DUMMY TABLE: pemilik
+            database.pemilikDao().insert(
+                Pemilik(
+                    pemilikId = OWNER_ID,
                     tokoId = SHOP_ID,
                     nama = "Pemilik Dummy",
-                    password = "dummy-password",
                     email = "pemilik.dummy@example.test",
-                    nomorTelepon = "080000000001",
-                    peran = Peran.PEMILIK,
-                    googleUid = null,
+                    nomorTelephone = "080000000001",
                     pinHash = "123456",
-                    pinSalt = "dummy-salt",
-                    pinDibuatPada = System.currentTimeMillis()
+                    pinCreatedAt = System.currentTimeMillis()
                 )
             )
-            database.penggunaDao().insert(
-                Pengguna(
-                    penggunaId = CASHIER_ID,
+
+            // DUMMY TABLES: kasir dan profile
+            database.kasirDao().insert(
+                Kasir(
+                    kasirId = CASHIER_ID,
                     tokoId = SHOP_ID,
+                    kodeReferalKasir = "DUMMY-REF-001",
+                    pinHash = "654321"
+                )
+            )
+            database.profileDao().insert(
+                Profile(
+                    kasirId = CASHIER_ID,
                     nama = "Kasir Dummy",
-                    password = "dummy-password",
-                    email = "kasir.dummy@example.test",
-                    nomorTelepon = "080000000002",
-                    peran = Peran.KASIR,
-                    googleUid = null,
-                    pinHash = "654321",
-                    pinSalt = "dummy-salt",
-                    pinDibuatPada = System.currentTimeMillis()
+                    alamat = "Jl. Contoh No. 123"
                 )
             )
 
@@ -134,7 +132,7 @@ object DummyDataSeeder {
                 RiwayatHarga(
                     riwayatId = "dummy-riwayat-harga-001",
                     barangId = PRODUCT_COFFEE_ID,
-                    penggunaId = OWNER_ID,
+                    pemilikId = OWNER_ID,
                     modalRupiah = 8000,
                     modalIsi = 1,
                     berlakuSejak = System.currentTimeMillis(),
@@ -144,7 +142,7 @@ object DummyDataSeeder {
 
             // DUMMY TABLE: keranjang
             database.keranjangDao().insert(
-                Keranjang(CART_ID, OWNER_ID, System.currentTimeMillis(), System.currentTimeMillis())
+                Keranjang(CART_ID, CASHIER_ID, System.currentTimeMillis(), System.currentTimeMillis())
             )
 
             // DUMMY TABLE: keranjang_item
@@ -164,7 +162,7 @@ object DummyDataSeeder {
                 Transaksi(
                     transaksiId = TRANSACTION_ID,
                     tokoId = SHOP_ID,
-                    penggunaId = CASHIER_ID,
+                    kasirId = CASHIER_ID,
                     noNota = "DUMMY-0001",
                     status = StatusTransaksi.SELESAI,
                     total = 24000,
@@ -217,7 +215,7 @@ object DummyDataSeeder {
                     barangId = PRODUCT_COFFEE_ID,
                     batchId = BATCH_ID,
                     transaksiId = TRANSACTION_ID,
-                    penggunaId = CASHIER_ID,
+                    kasirId = CASHIER_ID,
                     jenis = JenisMutasi.JUAL,
                     jumlah = -2,
                     nilaiModal = 16000,
@@ -231,7 +229,7 @@ object DummyDataSeeder {
                 Pengeluaran(
                     pengeluaranId = "dummy-pengeluaran-001",
                     tokoId = SHOP_ID,
-                    penggunaId = OWNER_ID,
+                    pemilikId = OWNER_ID,
                     tanggal = System.currentTimeMillis(),
                     kategori = "Operasional (DUMMY)",
                     nominal = 50000,

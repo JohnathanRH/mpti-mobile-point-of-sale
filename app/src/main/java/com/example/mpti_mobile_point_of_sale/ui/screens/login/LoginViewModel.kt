@@ -1,9 +1,10 @@
 package com.example.mpti_mobile_point_of_sale.ui.screens.login
 
 import android.content.Context
-import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import com.example.mpti_mobile_point_of_sale.core.auth.SessionManager
+import com.example.mpti_mobile_point_of_sale.data.local.JenisAkun
+import com.example.mpti_mobile_point_of_sale.data.local.PosDatabase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,43 +31,32 @@ class LoginViewModel : ViewModel() {
     }
 
     suspend fun validateAndLogin(context: Context): Boolean {
-        var isValid = true
-        val currentState = _state.value
-
-        // Validate Email format
-        val emailValid = currentState.email.isNotBlank() && Patterns.EMAIL_ADDRESS.matcher(currentState.email).matches()
-        val emailError = if (emailValid) null else "Invalid email address"
-        if (!emailValid) isValid = false
-
-        // Validate Password format
-        val passwordValid = currentState.password.isNotBlank()
-        val passwordError = if (passwordValid) null else "Password cannot be empty"
-        if (!passwordValid) isValid = false
-
+        val current = _state.value
+        val identifierValid = current.email.isNotBlank()
+        val pinValid = current.password.isNotBlank()
         _state.update {
             it.copy(
-                emailError = emailError,
-                passwordError = passwordError,
+                emailError = if (identifierValid) null else "Email or referral code is required",
+                passwordError = if (pinValid) null else "PIN is required",
                 loginError = null
             )
         }
+        if (!identifierValid || !pinValid) return false
 
-        if (isValid) {
-            val db = com.example.mpti_mobile_point_of_sale.data.local.PosDatabase.getDatabase(context)
-            val user = db.penggunaDao().findByEmail(currentState.email)
-
-            if (user != null && user.password == currentState.password) {
-                // Successful login
-                val sessionManager = SessionManager(context)
-                sessionManager.saveSession(user.penggunaId, user.tokoId)
-                return true
-            } else {
-                // Failed login
-                _state.update { it.copy(loginError = "Invalid email or password") }
-                return false
-            }
+        val db = PosDatabase.getDatabase(context)
+        val owner = db.pemilikDao().findByEmail(current.email)
+        if (owner != null && owner.pinHash == current.password) {
+            SessionManager(context).saveSession(owner.pemilikId, owner.tokoId, JenisAkun.PEMILIK)
+            return true
         }
 
+        val kasir = db.kasirDao().findByKodeReferal(current.email)
+        if (kasir != null && kasir.pinHash == current.password) {
+            SessionManager(context).saveSession(kasir.kasirId, kasir.tokoId, JenisAkun.KASIR)
+            return true
+        }
+
+        _state.update { it.copy(loginError = "Email/referral code or PIN is incorrect") }
         return false
     }
 }

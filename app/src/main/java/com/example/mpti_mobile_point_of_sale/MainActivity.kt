@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.mpti_mobile_point_of_sale.core.auth.SessionManager
 import com.example.mpti_mobile_point_of_sale.data.local.DummyDataSeeder
-import com.example.mpti_mobile_point_of_sale.data.local.Peran
+import com.example.mpti_mobile_point_of_sale.data.local.JenisAkun
 import com.example.mpti_mobile_point_of_sale.data.local.PosDatabase
 import com.example.mpti_mobile_point_of_sale.ui.components.DrawerMenuItem
 import com.example.mpti_mobile_point_of_sale.ui.components.PosNavigationDrawer
@@ -65,20 +65,18 @@ class MainActivity : ComponentActivity() {
                 }
                 var currentScreen by remember { mutableStateOf(startScreen) }
                 var registerState by remember { mutableStateOf(RegisterState()) }
-                var userRole by remember { mutableStateOf<Peran?>(null) }
+                var userRole by remember { mutableStateOf<JenisAkun?>(null) }
                 val coroutineScope = rememberCoroutineScope()
                 val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
                 LaunchedEffect(currentScreen) {
                     if (currentScreen == ScreenState.DASHBOARD) {
-                        val penggunaId = sessionManager.getPenggunaId()
-                        userRole = if (penggunaId != null) {
-                            PosDatabase.getDatabase(context)
-                                .penggunaDao()
-                                .getById(penggunaId)
-                                ?.peran
-                        } else {
-                            null
+                        val accountId = sessionManager.getAccountId()
+                        val db = PosDatabase.getDatabase(context)
+                        userRole = when (sessionManager.getAccountType()) {
+                            JenisAkun.PEMILIK -> if (accountId != null && db.pemilikDao().getById(accountId) != null) JenisAkun.PEMILIK else null
+                            JenisAkun.KASIR -> if (accountId != null && db.kasirDao().getById(accountId) != null) JenisAkun.KASIR else null
+                            null -> null
                         }
                     } else {
                         userRole = null
@@ -87,14 +85,14 @@ class MainActivity : ComponentActivity() {
 
                 val menuItems = remember(userRole) {
                     when (userRole) {
-                        Peran.PEMILIK -> listOf(
+                        JenisAkun.PEMILIK -> listOf(
                             DrawerMenuItem("Store profile", "Store profile"),
                             DrawerMenuItem("Add cashiers", "Add cashiers"),
                             DrawerMenuItem("Store items", "Store items"),
                             DrawerMenuItem("Finance report", "Finance report"),
                             DrawerMenuItem("Settings", "Settings")
                         )
-                        Peran.KASIR -> listOf(
+                        JenisAkun.KASIR -> listOf(
                             DrawerMenuItem("Placeholder Nav 1", "Placeholder Nav 1"),
                             DrawerMenuItem("Placeholder Nav 2", "Placeholder Nav 2"),
                             DrawerMenuItem("Placeholder Nav 3", "Placeholder Nav 3")
@@ -152,17 +150,19 @@ class MainActivity : ComponentActivity() {
                                 PinEntryScreen(
                                     modifier = Modifier.padding(innerPadding),
                                     onPinComplete = { enteredPin, reportResult ->
-                                        val penggunaId = sessionManager.getPenggunaId()
-                                        if (penggunaId == null) {
+                                        val accountId = sessionManager.getAccountId()
+                                        if (accountId == null) {
                                             sessionManager.clearSession()
                                             currentScreen = ScreenState.LOGIN
                                             reportResult(false)
                                         } else {
                                             coroutineScope.launch {
-                                                val pengguna = PosDatabase.getDatabase(context)
-                                                    .penggunaDao()
-                                                    .getById(penggunaId)
-                                                val isValid = pengguna?.pinHash == enteredPin
+                                                val db = PosDatabase.getDatabase(context)
+                                                val isValid = when (sessionManager.getAccountType()) {
+                                                    JenisAkun.PEMILIK -> db.pemilikDao().getById(accountId)?.pinHash == enteredPin
+                                                    JenisAkun.KASIR -> db.kasirDao().getById(accountId)?.pinHash == enteredPin
+                                                    null -> false
+                                                }
                                                 reportResult(isValid)
                                                 if (isValid) currentScreen = ScreenState.DASHBOARD
                                             }
