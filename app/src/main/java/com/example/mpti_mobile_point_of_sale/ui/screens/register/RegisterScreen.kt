@@ -15,12 +15,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,15 +34,16 @@ import com.example.mpti_mobile_point_of_sale.ui.theme.Mpti_mobile_point_of_saleT
 @Composable
 fun RegisterScreen(
     modifier: Modifier = Modifier,
-    onRegisterSuccess: () -> Unit = {}
+    onRegisterSuccess: (RegisterState) -> Unit = {}
 ) {
-    var name by remember { mutableStateOf("") }
-    var shopName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var phoneNumber by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-
+    val viewModel = remember { RegisterViewModel() }
+    val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadCache(context)
+    }
 
     Column(
         modifier = modifier
@@ -60,34 +62,40 @@ fun RegisterScreen(
         )
 
         CustomTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = "Full Name"
+            value = state.name,
+            onValueChange = { viewModel.onNameChange(it, context) },
+            label = "Full Name",
+            isError = state.nameError != null,
+            errorMessage = state.nameError
         )
 
         CustomTextField(
-            value = shopName,
-            onValueChange = { shopName = it },
+            value = state.shopName,
+            onValueChange = { viewModel.onShopNameChange(it, context) },
             label = "Shop Name"
         )
 
         CustomTextField(
-            value = email,
-            onValueChange = { email = it },
+            value = state.email,
+            onValueChange = { viewModel.onEmailChange(it, context) },
             label = "Email Address",
-            keyboardType = KeyboardType.Email
+            keyboardType = KeyboardType.Email,
+            isError = state.emailError != null,
+            errorMessage = state.emailError
         )
 
         CustomTextField(
-            value = phoneNumber,
-            onValueChange = { phoneNumber = it },
+            value = state.phoneNumber,
+            onValueChange = { viewModel.onPhoneChange(it, context) },
             label = "Phone Number",
-            keyboardType = KeyboardType.Phone
+            keyboardType = KeyboardType.Phone,
+            isError = state.phoneError != null,
+            errorMessage = state.phoneError
         )
 
         CustomTextField(
-            value = password,
-            onValueChange = { password = it },
+            value = state.password,
+            onValueChange = { viewModel.onPasswordChange(it, context) },
             label = "Password",
             keyboardType = KeyboardType.Password,
             visualTransformation = PasswordVisualTransformation()
@@ -98,11 +106,9 @@ fun RegisterScreen(
         PrimaryButton(
             text = "Register",
             onClick = {
-                // For now, simply print/log the input data
-                val logMessage = "Register Data -> Name: $name, Shop: $shopName, Email: $email, Phone: $phoneNumber, Password: $password"
-                println(logMessage)
-                Log.d("RegisterScreen", logMessage)
-                onRegisterSuccess()
+                if (viewModel.validateAndSubmit()) {
+                    onRegisterSuccess(state)
+                }
             }
         )
         

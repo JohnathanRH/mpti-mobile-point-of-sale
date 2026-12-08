@@ -1036,4 +1036,21 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun mutasiStokDao(): MutasiStokDao
     abstract fun pengeluaranDao(): PengeluaranDao
     abstract fun logCadanganDao(): LogCadanganDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: PosDatabase? = null
+
+        fun getDatabase(context: android.content.Context): PosDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    PosDatabase::class.java,
+                    "pos_database"
+                ).build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
 }
