@@ -29,11 +29,12 @@ import com.example.mpti_mobile_point_of_sale.ui.screens.owner_dashboard.OwnerDas
 import com.example.mpti_mobile_point_of_sale.ui.screens.pin.PinEntryScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.register.RegisterScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.register.RegisterState
+import com.example.mpti_mobile_point_of_sale.ui.screens.browse.StoreItemsBrowseScreen
 import com.example.mpti_mobile_point_of_sale.ui.theme.Mpti_mobile_point_of_saleTheme
 import kotlinx.coroutines.launch
 
 enum class ScreenState {
-    LOGIN, REGISTER, PIN_CREATION, PIN_ENTRY, DASHBOARD
+    LOGIN, REGISTER, PIN_CREATION, PIN_ENTRY, DASHBOARD, STORE_ITEMS
 }
 
 class MainActivity : ComponentActivity() {
@@ -104,10 +105,13 @@ class MainActivity : ComponentActivity() {
 
                 PosNavigationDrawer(
                     drawerState = drawerState,
-                    gesturesEnabled = currentScreen == ScreenState.DASHBOARD,
+                    gesturesEnabled = currentScreen == ScreenState.DASHBOARD || currentScreen == ScreenState.STORE_ITEMS,
                     menuItems = menuItems,
                     onItemClick = { route ->
-                        // TODO: Connect drawer routes when the destination screens are available.
+                        when (route) {
+                            "Store items" -> currentScreen = ScreenState.STORE_ITEMS
+                            // TODO: Connect drawer routes when the destination screens are available.
+                        }
                     }
                 ) {
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -172,6 +176,11 @@ class MainActivity : ComponentActivity() {
                                         sessionManager.clearSession()
                                         currentScreen = ScreenState.LOGIN
                                     }
+                                )
+                            }
+                            ScreenState.STORE_ITEMS -> {
+                                StoreItemsBrowseScreen(
+                                    modifier = Modifier.padding(innerPadding)
                                 )
                             }
                         }
