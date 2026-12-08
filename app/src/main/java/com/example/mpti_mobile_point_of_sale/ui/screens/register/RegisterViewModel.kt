@@ -75,13 +75,13 @@ class RegisterViewModel : ViewModel() {
         saveCache(context)
     }
 
-    fun validateAndSubmit(): Boolean {
+    suspend fun validateAndSubmit(context: Context): Boolean {
         var isValid = true
         val currentState = _state.value
 
         // Validate Email
         val emailValid = Patterns.EMAIL_ADDRESS.matcher(currentState.email).matches()
-        val emailError = if (emailValid) null else "Invalid email address"
+        var emailError = if (emailValid) null else "Invalid email address"
         if (!emailValid) isValid = false
 
         // Validate Name (no special chars except dots and spaces)
@@ -93,8 +93,25 @@ class RegisterViewModel : ViewModel() {
         // Validate Phone (must start with 62 or 0)
         val phoneRegex = Regex("^(62|0)[0-9]*$")
         val phoneValid = currentState.phoneNumber.isNotBlank() && currentState.phoneNumber.matches(phoneRegex)
-        val phoneError = if (phoneValid) null else "Phone number must start with 62 or 0"
+        var phoneError = if (phoneValid) null else "Phone number must start with 62 or 0"
         if (!phoneValid) isValid = false
+
+        // Database checks
+        if (isValid) {
+            val db = com.example.mpti_mobile_point_of_sale.data.local.PosDatabase.getDatabase(context)
+            
+            val existingEmail = db.penggunaDao().findByEmail(currentState.email)
+            if (existingEmail != null) {
+                emailError = "Email is already registered"
+                isValid = false
+            }
+
+            val existingPhone = db.penggunaDao().findByNomorTelepon(currentState.phoneNumber)
+            if (existingPhone != null) {
+                phoneError = "Phone number is already registered"
+                isValid = false
+            }
+        }
 
         _state.update {
             it.copy(

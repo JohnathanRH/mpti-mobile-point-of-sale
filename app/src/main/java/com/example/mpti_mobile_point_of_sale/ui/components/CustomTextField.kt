@@ -18,7 +18,8 @@ fun CustomTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     isError: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    trailingIcon: @Composable (() -> Unit)? = null
 ) {
     OutlinedTextField(
         value = value,
@@ -30,7 +31,9 @@ fun CustomTextField(
         supportingText = if (isError && errorMessage != null) {
             { Text(errorMessage) }
         } else null,
+        trailingIcon = trailingIcon,
         modifier = modifier.fillMaxWidth(),
         singleLine = true
     )
 }
+

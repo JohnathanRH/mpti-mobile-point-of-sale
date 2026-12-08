@@ -17,7 +17,8 @@ import com.example.mpti_mobile_point_of_sale.ui.components.DashboardSectionCard
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OwnerDashboardScreen(
-    viewModel: OwnerDashboardViewModel = viewModel()
+    viewModel: OwnerDashboardViewModel = viewModel(),
+    onSignOut: () -> Unit = {}
 ) {
     val storeName by viewModel.storeName.collectAsState()
     var showMenu by remember { mutableStateOf(false) }
@@ -46,6 +47,13 @@ fun OwnerDashboardScreen(
                             onClick = { 
                                 showMenu = false
                                 // TODO: Navigate to Settings
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Sign Out") },
+                            onClick = {
+                                showMenu = false
+                                onSignOut()
                             }
                         )
                     }
