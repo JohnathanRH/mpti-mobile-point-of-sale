@@ -60,7 +60,9 @@ object DummyDataSeeder {
                 Profile(
                     kasirId = CASHIER_ID,
                     nama = "Kasir Dummy",
-                    alamat = "Jl. Contoh No. 123"
+                    alamat = "Jl. Contoh No. 123",
+                    email = "kasir.dummy@example.test",
+                    nomorTelephone = "080000000002"
                 )
             )
 

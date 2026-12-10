@@ -33,7 +33,7 @@ class PosConverters {
 data class Toko(
     @PrimaryKey
     @ColumnInfo(name = "toko_id")
-    val tokoId: String,
+    val tokoId: String = "",
 
     @ColumnInfo(name = "nama_toko")
     val namaToko: String,
@@ -48,7 +48,7 @@ data class Toko(
     indices = [Index(value = ["toko_id"], unique = true)]
 )
 data class Pemilik(
-    @PrimaryKey @ColumnInfo(name = "pemilik_id") val pemilikId: String,
+    @PrimaryKey @ColumnInfo(name = "pemilik_id") val pemilikId: String = "",
     @ColumnInfo(name = "toko_id") val tokoId: String,
     val nama: String,
     val email: String?,
@@ -62,7 +62,7 @@ data class Pemilik(
     indices = [Index(value = ["toko_id"]), Index(value = ["kode_referal_kasir"], unique = true)]
 )
 data class Kasir(
-    @PrimaryKey @ColumnInfo(name = "kasir_id") val kasirId: String,
+    @PrimaryKey @ColumnInfo(name = "kasir_id") val kasirId: String = "",
     @ColumnInfo(name = "toko_id") val tokoId: String,
     @ColumnInfo(name = "kode_referal_kasir") val kodeReferalKasir: String,
     val password: String?
@@ -75,7 +75,9 @@ data class Kasir(
 data class Profile(
     @PrimaryKey @ColumnInfo(name = "kasir_id") val kasirId: String,
     val nama: String,
-    val alamat: String
+    val alamat: String,
+    val email: String?,
+    @ColumnInfo(name = "nomor_telephone") val nomorTelephone: String?
 )
 
 @Entity(
@@ -120,7 +122,7 @@ data class Langganan(
 data class Barang(
     @PrimaryKey
     @ColumnInfo(name = "barang_id")
-    val barangId: String,
+    val barangId: String = "",
 
     @ColumnInfo(name = "toko_id")
     val tokoId: String,
@@ -163,7 +165,7 @@ data class Barang(
 data class SatuanHarga(
     @PrimaryKey
     @ColumnInfo(name = "satuan_id")
-    val satuanId: String,
+    val satuanId: String = "",
 
     @ColumnInfo(name = "barang_id")
     val barangId: String,
@@ -209,7 +211,7 @@ data class SatuanHarga(
 data class RiwayatHarga(
     @PrimaryKey
     @ColumnInfo(name = "riwayat_id")
-    val riwayatId: String,
+    val riwayatId: String = "",
 
     @ColumnInfo(name = "barang_id")
     val barangId: String,
@@ -241,7 +243,7 @@ data class RiwayatHarga(
 data class Keranjang(
     @PrimaryKey
     @ColumnInfo(name = "keranjang_id")
-    val keranjangId: String,
+    val keranjangId: String = "",
 
     @ColumnInfo(name = "kasir_id")
     val kasirId: String,
@@ -281,7 +283,7 @@ data class Keranjang(
 data class KeranjangItem(
     @PrimaryKey
     @ColumnInfo(name = "item_id")
-    val itemId: String,
+    val itemId: String = "",
 
     @ColumnInfo(name = "keranjang_id")
     val keranjangId: String,
@@ -317,7 +319,7 @@ data class KeranjangItem(
 data class Transaksi(
     @PrimaryKey
     @ColumnInfo(name = "transaksi_id")
-    val transaksiId: String,
+    val transaksiId: String = "",
 
     @ColumnInfo(name = "toko_id")
     val tokoId: String,
@@ -379,7 +381,7 @@ data class Transaksi(
 data class DetailTransaksi(
     @PrimaryKey
     @ColumnInfo(name = "detail_id")
-    val detailId: String,
+    val detailId: String = "",
 
     @ColumnInfo(name = "transaksi_id")
     val transaksiId: String,
@@ -431,7 +433,7 @@ data class NomorNota(
 data class BatchStok(
     @PrimaryKey
     @ColumnInfo(name = "batch_id")
-    val batchId: String,
+    val batchId: String = "",
 
     @ColumnInfo(name = "barang_id")
     val barangId: String,
@@ -478,7 +480,7 @@ data class BatchStok(
 data class MutasiStok(
     @PrimaryKey
     @ColumnInfo(name = "mutasi_id")
-    val mutasiId: String,
+    val mutasiId: String = "",
 
     @ColumnInfo(name = "barang_id")
     val barangId: String,
@@ -521,7 +523,7 @@ data class MutasiStok(
 data class Pengeluaran(
     @PrimaryKey
     @ColumnInfo(name = "pengeluaran_id")
-    val pengeluaranId: String,
+    val pengeluaranId: String = "",
 
     @ColumnInfo(name = "toko_id")
     val tokoId: String,
@@ -545,7 +547,7 @@ data class Pengeluaran(
 data class LogCadangan(
     @PrimaryKey
     @ColumnInfo(name = "cadangan_id")
-    val cadanganId: String,
+    val cadanganId: String = "",
 
     val waktu: Long,
     val status: StatusCadangan,
@@ -616,7 +618,13 @@ data class KasirDenganProfile(
 @Dao
 interface TokoDao {
     @Insert
-    suspend fun insert(value: Toko)
+    suspend fun _insert(value: Toko)
+
+    suspend fun insert(value: Toko): String {
+        val id = value.tokoId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(tokoId = id))
+        return id
+    }
 
     @Query("SELECT * FROM toko WHERE toko_id = :id")
     suspend fun getById(id: String): Toko?
@@ -638,7 +646,12 @@ interface TokoDao {
 
 @Dao
 interface PemilikDao {
-    @Insert suspend fun insert(value: Pemilik)
+    @Insert suspend fun _insert(value: Pemilik)
+    suspend fun insert(value: Pemilik): String {
+        val id = value.pemilikId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(pemilikId = id))
+        return id
+    }
     @Query("SELECT * FROM pemilik WHERE pemilik_id = :id") suspend fun getById(id: String): Pemilik?
     @Update suspend fun update(value: Pemilik)
     @Query("SELECT * FROM pemilik WHERE toko_id = :tokoId LIMIT 1") suspend fun getByTokoId(tokoId: String): Pemilik?
@@ -648,7 +661,12 @@ interface PemilikDao {
 
 @Dao
 interface KasirDao {
-    @Insert suspend fun insert(value: Kasir)
+    @Insert suspend fun _insert(value: Kasir)
+    suspend fun insert(value: Kasir): String {
+        val id = value.kasirId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(kasirId = id))
+        return id
+    }
     @Query("SELECT * FROM kasir WHERE kasir_id = :id") suspend fun getById(id: String): Kasir?
     @Update suspend fun update(value: Kasir)
     @Query("SELECT * FROM kasir WHERE toko_id = :tokoId ORDER BY kode_referal_kasir") fun amatiByToko(tokoId: String): Flow<List<Kasir>>
@@ -684,7 +702,13 @@ interface LanggananDao {
 @Dao
 interface BarangDao {
     @Insert
-    suspend fun insert(value: Barang)
+    suspend fun _insert(value: Barang)
+
+    suspend fun insert(value: Barang): String {
+        val id = value.barangId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(barangId = id))
+        return id
+    }
 
     @Query("SELECT * FROM barang WHERE barang_id = :id")
     suspend fun getById(id: String): Barang?
@@ -718,7 +742,13 @@ interface BarangDao {
 @Dao
 interface SatuanHargaDao {
     @Insert
-    suspend fun insert(value: SatuanHarga)
+    suspend fun _insert(value: SatuanHarga)
+
+    suspend fun insert(value: SatuanHarga): String {
+        val id = value.satuanId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(satuanId = id))
+        return id
+    }
 
     @Query("SELECT * FROM satuan_harga WHERE satuan_id = :id")
     suspend fun getById(id: String): SatuanHarga?
@@ -739,7 +769,13 @@ interface SatuanHargaDao {
 @Dao
 interface RiwayatHargaDao {
     @Insert
-    suspend fun insert(value: RiwayatHarga)
+    suspend fun _insert(value: RiwayatHarga)
+
+    suspend fun insert(value: RiwayatHarga): String {
+        val id = value.riwayatId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(riwayatId = id))
+        return id
+    }
 
     @Query("SELECT * FROM riwayat_harga WHERE riwayat_id = :id")
     suspend fun getById(id: String): RiwayatHarga?
@@ -757,7 +793,13 @@ interface RiwayatHargaDao {
 @Dao
 interface KeranjangDao {
     @Insert
-    suspend fun insert(value: Keranjang)
+    suspend fun _insert(value: Keranjang)
+
+    suspend fun insert(value: Keranjang): String {
+        val id = value.keranjangId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(keranjangId = id))
+        return id
+    }
 
     @Query("SELECT * FROM keranjang WHERE keranjang_id = :id")
     suspend fun getById(id: String): Keranjang?
@@ -776,7 +818,13 @@ interface KeranjangDao {
 @Dao
 interface KeranjangItemDao {
     @Insert
-    suspend fun insert(value: KeranjangItem)
+    suspend fun _insert(value: KeranjangItem)
+
+    suspend fun insert(value: KeranjangItem): String {
+        val id = value.itemId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(itemId = id))
+        return id
+    }
 
     @Query("SELECT * FROM keranjang_item WHERE item_id = :id")
     suspend fun getById(id: String): KeranjangItem?
@@ -794,7 +842,13 @@ interface KeranjangItemDao {
 @Dao
 interface TransaksiDao {
     @Insert
-    suspend fun insert(value: Transaksi)
+    suspend fun _insert(value: Transaksi)
+
+    suspend fun insert(value: Transaksi): String {
+        val id = value.transaksiId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(transaksiId = id))
+        return id
+    }
 
     @Query("SELECT * FROM transaksi WHERE transaksi_id = :id")
     suspend fun getById(id: String): Transaksi?
@@ -849,10 +903,24 @@ interface TransaksiDao {
 @Dao
 interface DetailTransaksiDao {
     @Insert
-    suspend fun insert(value: DetailTransaksi)
+    suspend fun _insert(value: DetailTransaksi)
+
+    suspend fun insert(value: DetailTransaksi): String {
+        val id = value.detailId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(detailId = id))
+        return id
+    }
 
     @Insert
-    suspend fun insertBanyak(values: List<DetailTransaksi>)
+    suspend fun _insertBanyak(values: List<DetailTransaksi>)
+
+    suspend fun insertBanyak(values: List<DetailTransaksi>): List<String> {
+        val updatedList = values.map {
+            it.copy(detailId = it.detailId.ifBlank { java.util.UUID.randomUUID().toString() })
+        }
+        _insertBanyak(updatedList)
+        return updatedList.map { it.detailId }
+    }
 
     @Query("SELECT * FROM detail_transaksi WHERE detail_id = :id")
     suspend fun getById(id: String): DetailTransaksi?
@@ -915,7 +983,13 @@ interface NomorNotaDao {
 @Dao
 interface BatchStokDao {
     @Insert
-    suspend fun insert(value: BatchStok)
+    suspend fun _insert(value: BatchStok)
+
+    suspend fun insert(value: BatchStok): String {
+        val id = value.batchId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(batchId = id))
+        return id
+    }
 
     @Query("SELECT * FROM batch_stok WHERE batch_id = :id")
     suspend fun getById(id: String): BatchStok?
@@ -936,7 +1010,13 @@ interface BatchStokDao {
 @Dao
 interface MutasiStokDao {
     @Insert
-    suspend fun insert(value: MutasiStok)
+    suspend fun _insert(value: MutasiStok)
+
+    suspend fun insert(value: MutasiStok): String {
+        val id = value.mutasiId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(mutasiId = id))
+        return id
+    }
 
     @Query("SELECT * FROM mutasi_stok WHERE mutasi_id = :id")
     suspend fun getById(id: String): MutasiStok?
@@ -960,7 +1040,13 @@ interface MutasiStokDao {
 @Dao
 interface PengeluaranDao {
     @Insert
-    suspend fun insert(value: Pengeluaran)
+    suspend fun _insert(value: Pengeluaran)
+
+    suspend fun insert(value: Pengeluaran): String {
+        val id = value.pengeluaranId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(pengeluaranId = id))
+        return id
+    }
 
     @Query("SELECT * FROM pengeluaran WHERE pengeluaran_id = :id")
     suspend fun getById(id: String): Pengeluaran?
@@ -978,7 +1064,13 @@ interface PengeluaranDao {
 @Dao
 interface LogCadanganDao {
     @Insert
-    suspend fun insert(value: LogCadangan)
+    suspend fun _insert(value: LogCadangan)
+
+    suspend fun insert(value: LogCadangan): String {
+        val id = value.cadanganId.ifBlank { java.util.UUID.randomUUID().toString() }
+        _insert(value.copy(cadanganId = id))
+        return id
+    }
 
     @Query("SELECT * FROM log_cadangan WHERE cadangan_id = :id")
     suspend fun getById(id: String): LogCadangan?

@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.sp
 import com.example.mpti_mobile_point_of_sale.ui.components.AlertListCard
 import com.example.mpti_mobile_point_of_sale.ui.components.DashboardSectionCard
+import com.example.mpti_mobile_point_of_sale.ui.components.MptiTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,8 +26,8 @@ fun OwnerDashboardScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(storeName) },
+            MptiTopAppBar(
+                title = storeName,
                 actions = {
                     IconButton(onClick = { showMenu = !showMenu }) {
                         Text("⋮", fontSize = 24.sp)
@@ -57,11 +58,7 @@ fun OwnerDashboardScreen(
                             }
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                }
             )
         }
     ) { paddingValues ->

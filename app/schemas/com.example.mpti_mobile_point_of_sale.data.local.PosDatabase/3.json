@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "5229fdfe4174db8bc5423424c9fd6e92",
+    "identityHash": "a68d9587416ddda7fb7c8972200e104d",
     "entities": [
       {
         "tableName": "toko",
@@ -179,7 +179,7 @@
       },
       {
         "tableName": "profile",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kasir_id` TEXT NOT NULL, `nama` TEXT NOT NULL, `alamat` TEXT NOT NULL, PRIMARY KEY(`kasir_id`), FOREIGN KEY(`kasir_id`) REFERENCES `kasir`(`kasir_id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kasir_id` TEXT NOT NULL, `nama` TEXT NOT NULL, `alamat` TEXT NOT NULL, `email` TEXT, `nomor_telephone` TEXT, PRIMARY KEY(`kasir_id`), FOREIGN KEY(`kasir_id`) REFERENCES `kasir`(`kasir_id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "kasirId",
@@ -198,6 +198,16 @@
             "columnName": "alamat",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "email",
+            "columnName": "email",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nomorTelephone",
+            "columnName": "nomor_telephone",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1441,7 +1451,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5229fdfe4174db8bc5423424c9fd6e92')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a68d9587416ddda7fb7c8972200e104d')"
     ]
   }
 }
