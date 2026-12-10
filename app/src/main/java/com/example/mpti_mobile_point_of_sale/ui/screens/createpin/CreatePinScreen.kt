@@ -124,31 +124,28 @@ fun CreatePinScreen(
                                         val prefs = context.getSharedPreferences("register_cache", Context.MODE_PRIVATE)
                                         prefs.edit().clear().apply()
                                         val db = PosDatabase.getDatabase(context)
-                                        val tokoId = UUID.randomUUID().toString()
-                                        val pemilikId = UUID.randomUUID().toString()
                                         val now = System.currentTimeMillis()
 
                                         db.withTransaction {
-                                            db.tokoDao().insert(
+                                            val generatedTokoId = db.tokoDao().insert(
                                                 Toko(
-                                                    tokoId = tokoId,
                                                     namaToko = registerState.shopName.ifBlank { "Toko ${registerState.name}" },
                                                     alamat = "Belum diatur",
                                                     dibuat = now
                                                 )
                                             )
-                                            db.pemilikDao().insert(
+                                            val generatedPemilikId = db.pemilikDao().insert(
                                                 Pemilik(
-                                                    pemilikId = pemilikId,
-                                                    tokoId = tokoId,
+                                                    tokoId = generatedTokoId,
                                                     nama = registerState.name,
                                                     email = registerState.email,
                                                     nomorTelephone = registerState.phoneNumber,
-                                                    password = pin
+                                                    password = registerState.password,
+                                                    pin = pin
                                                 )
                                             )
+                                            SessionManager(context).saveSession(generatedPemilikId, generatedTokoId, JenisAkun.PEMILIK)
                                         }
-                                        SessionManager(context).saveSession(pemilikId, tokoId, JenisAkun.PEMILIK)
                                         onPinCreated()
                                     }
                                 } else {

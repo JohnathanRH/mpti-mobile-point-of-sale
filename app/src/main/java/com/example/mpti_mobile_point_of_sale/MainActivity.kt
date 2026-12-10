@@ -23,16 +23,18 @@ import com.example.mpti_mobile_point_of_sale.data.local.JenisAkun
 import com.example.mpti_mobile_point_of_sale.data.local.PosDatabase
 import com.example.mpti_mobile_point_of_sale.ui.components.DrawerMenuItem
 import com.example.mpti_mobile_point_of_sale.ui.components.PosNavigationDrawer
+import com.example.mpti_mobile_point_of_sale.ui.screens.browse.StoreItemsBrowseScreen
+import com.example.mpti_mobile_point_of_sale.ui.screens.createkasir.CreateKasirScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.login.LoginScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.owner_dashboard.OwnerDashboardScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.register.RegisterScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.register.RegisterState
-import com.example.mpti_mobile_point_of_sale.ui.screens.browse.StoreItemsBrowseScreen
+import com.example.mpti_mobile_point_of_sale.ui.screens.shop_employees.ShopEmployeesScreen
 import com.example.mpti_mobile_point_of_sale.ui.theme.Mpti_mobile_point_of_saleTheme
 import kotlinx.coroutines.launch
 
 enum class ScreenState {
-    LOGIN, REGISTER, PIN_CREATION, DASHBOARD, STORE_ITEMS
+    LOGIN, REGISTER, PIN_CREATION, DASHBOARD, STORE_ITEMS, SHOP_EMPLOYEES, CREATE_KASIR
 }
 
 class MainActivity : ComponentActivity() {
@@ -43,6 +45,7 @@ class MainActivity : ComponentActivity() {
             Mpti_mobile_point_of_saleTheme {
                 val context = LocalContext.current
                 val sessionManager = remember { SessionManager(context) }
+                val coroutineScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
                     // DUMMY DATA ONLY: remove this call before deploying the app.
@@ -67,7 +70,13 @@ class MainActivity : ComponentActivity() {
                 val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
                 LaunchedEffect(currentScreen) {
-                    if (currentScreen == ScreenState.DASHBOARD) {
+                    if (currentScreen in listOf(
+                            ScreenState.DASHBOARD,
+                            ScreenState.STORE_ITEMS,
+                            ScreenState.SHOP_EMPLOYEES,
+                            ScreenState.CREATE_KASIR
+                        )
+                    ) {
                         val accountId = sessionManager.getAccountId()
                         val db = PosDatabase.getDatabase(context)
                         userRole = when (sessionManager.getAccountType()) {
@@ -83,8 +92,9 @@ class MainActivity : ComponentActivity() {
                 val menuItems = remember(userRole) {
                     when (userRole) {
                         JenisAkun.PEMILIK -> listOf(
+                            DrawerMenuItem("Dashboard", "Dashboard"),
                             DrawerMenuItem("Store profile", "Store profile"),
-                            DrawerMenuItem("Add cashiers", "Add cashiers"),
+                            DrawerMenuItem("Employees", "Employees"),
                             DrawerMenuItem("Store items", "Store items"),
                             DrawerMenuItem("Finance report", "Finance report"),
                             DrawerMenuItem("Settings", "Settings")
@@ -100,10 +110,13 @@ class MainActivity : ComponentActivity() {
 
                 PosNavigationDrawer(
                     drawerState = drawerState,
-                    gesturesEnabled = currentScreen == ScreenState.DASHBOARD || currentScreen == ScreenState.STORE_ITEMS,
+                    gesturesEnabled = currentScreen == ScreenState.DASHBOARD || currentScreen == ScreenState.STORE_ITEMS || currentScreen == ScreenState.SHOP_EMPLOYEES,
                     menuItems = menuItems,
                     onItemClick = { route ->
+                        coroutineScope.launch { drawerState.close() }
                         when (route) {
+                            "Dashboard" -> currentScreen = ScreenState.DASHBOARD
+                            "Employees" -> currentScreen = ScreenState.SHOP_EMPLOYEES
                             "Store items" -> currentScreen = ScreenState.STORE_ITEMS
                             // TODO: Connect drawer routes when the destination screens are available.
                         }
@@ -154,6 +167,27 @@ class MainActivity : ComponentActivity() {
                             ScreenState.STORE_ITEMS -> {
                                 StoreItemsBrowseScreen(
                                     modifier = Modifier.padding(innerPadding)
+                                )
+                            }
+                            ScreenState.SHOP_EMPLOYEES -> {
+                                ShopEmployeesScreen(
+                                    onOpenDrawer = {
+                                        coroutineScope.launch { drawerState.open() }
+                                    },
+                                    onNavigateToCreateKasir = {
+                                        currentScreen = ScreenState.CREATE_KASIR
+                                    }
+                                )
+                            }
+                            ScreenState.CREATE_KASIR -> {
+                                CreateKasirScreen(
+                                    modifier = Modifier.padding(innerPadding),
+                                    onNavigateBack = {
+                                        currentScreen = ScreenState.SHOP_EMPLOYEES
+                                    },
+                                    onSubmitSuccess = {
+                                        currentScreen = ScreenState.SHOP_EMPLOYEES
+                                    }
                                 )
                             }
                         }

@@ -43,7 +43,8 @@ object DummyDataSeeder {
                     nama = "Pemilik Dummy",
                     email = "pemilik.dummy@example.test",
                     nomorTelephone = "080000000001",
-                    password = "123456"
+                    password = "123456",
+                    pin = "123456"
                 )
             )
 
@@ -53,7 +54,8 @@ object DummyDataSeeder {
                     kasirId = CASHIER_ID,
                     tokoId = SHOP_ID,
                     kodeReferalKasir = "DUMMY-REF-001",
-                    password = "654321"
+                    password = "654321",
+                    pin = "654321"
                 )
             )
             database.profileDao().insert(

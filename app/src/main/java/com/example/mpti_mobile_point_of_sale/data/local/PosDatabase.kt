@@ -53,7 +53,8 @@ data class Pemilik(
     val nama: String,
     val email: String?,
     @ColumnInfo(name = "nomor_telephone") val nomorTelephone: String?,
-    val password: String?
+    val password: String?,
+    val pin: String?
 )
 
 @Entity(
@@ -65,7 +66,8 @@ data class Kasir(
     @PrimaryKey @ColumnInfo(name = "kasir_id") val kasirId: String = "",
     @ColumnInfo(name = "toko_id") val tokoId: String,
     @ColumnInfo(name = "kode_referal_kasir") val kodeReferalKasir: String,
-    val password: String?
+    val password: String?,
+    val pin: String?
 )
 
 @Entity(
@@ -674,6 +676,10 @@ interface KasirDao {
     @Transaction
     @Query("SELECT * FROM kasir WHERE kasir_id = :kasirId")
     fun amatiDenganProfile(kasirId: String): Flow<KasirDenganProfile?>
+
+    @Transaction
+    @Query("SELECT * FROM kasir WHERE toko_id = :tokoId ORDER BY kode_referal_kasir")
+    fun amatiDenganProfileByToko(tokoId: String): Flow<List<KasirDenganProfile>>
 }
 
 @Dao
@@ -1103,7 +1109,7 @@ interface LogCadanganDao {
         Pengeluaran::class,
         LogCadangan::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(PosConverters::class)
