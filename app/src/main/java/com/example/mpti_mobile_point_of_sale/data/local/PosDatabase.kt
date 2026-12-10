@@ -3,7 +3,7 @@ package com.example.mpti_mobile_point_of_sale.data.local
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
-enum class Peran { PEMILIK, KASIR }
+enum class JenisAkun { PEMILIK, KASIR }
 enum class Paket { GRATIS, PREMIUM }
 enum class StatusTransaksi { SELESAI, BATAL }
 enum class MetodeBayar { TUNAI, QRIS, TRANSFER }
@@ -11,8 +11,8 @@ enum class JenisMutasi { AWAL, MASUK, JUAL, BATAL_JUAL, RUSAK, PENYESUAIAN, OPNA
 enum class StatusCadangan { BERHASIL, GAGAL }
 
 class PosConverters {
-    @TypeConverter fun fromPeran(v: Peran) = v.name
-    @TypeConverter fun toPeran(v: String) = Peran.valueOf(v)
+    @TypeConverter fun fromJenisAkun(v: JenisAkun) = v.name
+    @TypeConverter fun toJenisAkun(v: String) = JenisAkun.valueOf(v)
     @TypeConverter fun fromPaket(v: Paket) = v.name
     @TypeConverter fun toPaket(v: String) = Paket.valueOf(v)
     @TypeConverter fun fromStatus(v: StatusTransaksi) = v.name
@@ -43,50 +43,39 @@ data class Toko(
 )
 
 @Entity(
-    tableName = "pengguna",
-    foreignKeys = [
-        ForeignKey(
-            entity = Toko::class,
-            parentColumns = ["toko_id"],
-            childColumns = ["toko_id"],
-            onDelete = ForeignKey.RESTRICT
-        )
-    ],
-    indices = [
-        Index(value = ["google_uid"], unique = true),
-        Index(value = ["toko_id"])
-    ]
+    tableName = "pemilik",
+    foreignKeys = [ForeignKey(entity = Toko::class, parentColumns = ["toko_id"], childColumns = ["toko_id"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index(value = ["toko_id"], unique = true)]
 )
-data class Pengguna(
-    @PrimaryKey
-    @ColumnInfo(name = "pengguna_id")
-    val penggunaId: String,
-
-    @ColumnInfo(name = "toko_id")
-    val tokoId: String,
-
+data class Pemilik(
+    @PrimaryKey @ColumnInfo(name = "pemilik_id") val pemilikId: String,
+    @ColumnInfo(name = "toko_id") val tokoId: String,
     val nama: String,
-    val password: String?,
     val email: String?,
+    @ColumnInfo(name = "nomor_telephone") val nomorTelephone: String?,
+    val password: String?
+)
 
-    @ColumnInfo(name = "nomor_telepon")
-    val nomorTelepon: String?,
+@Entity(
+    tableName = "kasir",
+    foreignKeys = [ForeignKey(entity = Toko::class, parentColumns = ["toko_id"], childColumns = ["toko_id"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index(value = ["toko_id"]), Index(value = ["kode_referal_kasir"], unique = true)]
+)
+data class Kasir(
+    @PrimaryKey @ColumnInfo(name = "kasir_id") val kasirId: String,
+    @ColumnInfo(name = "toko_id") val tokoId: String,
+    @ColumnInfo(name = "kode_referal_kasir") val kodeReferalKasir: String,
+    val password: String?
+)
 
-    val peran: Peran,
-
-    @ColumnInfo(name = "google_uid")
-    val googleUid: String?,
-
-    @ColumnInfo(name = "pin_hash")
-    val pinHash: String?,
-
-    @ColumnInfo(name = "pin_salt")
-    val pinSalt: String?,
-
-    @ColumnInfo(name = "pin_dibuat_pada")
-    val pinDibuatPada: Long?,
-
-    val aktif: Boolean = true
+@Entity(
+    tableName = "profile",
+    foreignKeys = [ForeignKey(entity = Kasir::class, parentColumns = ["kasir_id"], childColumns = ["kasir_id"], onDelete = ForeignKey.RESTRICT)]
+)
+data class Profile(
+    @PrimaryKey @ColumnInfo(name = "kasir_id") val kasirId: String,
+    val nama: String,
+    val alamat: String
 )
 
 @Entity(
@@ -210,16 +199,11 @@ data class SatuanHarga(
             childColumns = ["barang_id"],
             onDelete = ForeignKey.RESTRICT
         ),
-        ForeignKey(
-            entity = Pengguna::class,
-            parentColumns = ["pengguna_id"],
-            childColumns = ["pengguna_id"],
-            onDelete = ForeignKey.RESTRICT
-        )
+        ForeignKey(entity = Pemilik::class, parentColumns = ["pemilik_id"], childColumns = ["pemilik_id"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
         Index(value = ["barang_id", "berlaku_sejak"]),
-        Index(value = ["pengguna_id"])
+        Index(value = ["pemilik_id"])
     ]
 )
 data class RiwayatHarga(
@@ -230,8 +214,8 @@ data class RiwayatHarga(
     @ColumnInfo(name = "barang_id")
     val barangId: String,
 
-    @ColumnInfo(name = "pengguna_id")
-    val penggunaId: String,
+    @ColumnInfo(name = "pemilik_id")
+    val pemilikId: String,
 
     @ColumnInfo(name = "modal_rupiah")
     val modalRupiah: Long,
@@ -248,15 +232,10 @@ data class RiwayatHarga(
 @Entity(
     tableName = "keranjang",
     foreignKeys = [
-        ForeignKey(
-            entity = Pengguna::class,
-            parentColumns = ["pengguna_id"],
-            childColumns = ["pengguna_id"],
-            onDelete = ForeignKey.RESTRICT
-        )
+        ForeignKey(entity = Kasir::class, parentColumns = ["kasir_id"], childColumns = ["kasir_id"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
-        Index(value = ["pengguna_id"], unique = true)
+        Index(value = ["kasir_id"], unique = true)
     ]
 )
 data class Keranjang(
@@ -264,8 +243,8 @@ data class Keranjang(
     @ColumnInfo(name = "keranjang_id")
     val keranjangId: String,
 
-    @ColumnInfo(name = "pengguna_id")
-    val penggunaId: String,
+    @ColumnInfo(name = "kasir_id")
+    val kasirId: String,
 
     val dibuat: Long,
     val diperbarui: Long
@@ -326,18 +305,13 @@ data class KeranjangItem(
             childColumns = ["toko_id"],
             onDelete = ForeignKey.RESTRICT
         ),
-        ForeignKey(
-            entity = Pengguna::class,
-            parentColumns = ["pengguna_id"],
-            childColumns = ["pengguna_id"],
-            onDelete = ForeignKey.RESTRICT
-        )
+        ForeignKey(entity = Kasir::class, parentColumns = ["kasir_id"], childColumns = ["kasir_id"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
         Index(value = ["no_nota"], unique = true),
         Index(value = ["status", "selesai_pada"]),
         Index(value = ["toko_id"]),
-        Index(value = ["pengguna_id"])
+        Index(value = ["kasir_id"])
     ]
 )
 data class Transaksi(
@@ -348,8 +322,8 @@ data class Transaksi(
     @ColumnInfo(name = "toko_id")
     val tokoId: String,
 
-    @ColumnInfo(name = "pengguna_id")
-    val penggunaId: String,
+    @ColumnInfo(name = "kasir_id")
+    val kasirId: String,
 
     @ColumnInfo(name = "no_nota")
     val noNota: String,
@@ -492,18 +466,13 @@ data class BatchStok(
             childColumns = ["transaksi_id"],
             onDelete = ForeignKey.RESTRICT
         ),
-        ForeignKey(
-            entity = Pengguna::class,
-            parentColumns = ["pengguna_id"],
-            childColumns = ["pengguna_id"],
-            onDelete = ForeignKey.RESTRICT
-        )
+        ForeignKey(entity = Kasir::class, parentColumns = ["kasir_id"], childColumns = ["kasir_id"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
         Index(value = ["barang_id", "dibuat"]),
         Index(value = ["batch_id"]),
         Index(value = ["transaksi_id"]),
-        Index(value = ["pengguna_id"])
+        Index(value = ["kasir_id"])
     ]
 )
 data class MutasiStok(
@@ -520,8 +489,8 @@ data class MutasiStok(
     @ColumnInfo(name = "transaksi_id")
     val transaksiId: String?,
 
-    @ColumnInfo(name = "pengguna_id")
-    val penggunaId: String,
+    @ColumnInfo(name = "kasir_id")
+    val kasirId: String,
 
     val jenis: JenisMutasi,
     val jumlah: Long,
@@ -542,16 +511,11 @@ data class MutasiStok(
             childColumns = ["toko_id"],
             onDelete = ForeignKey.RESTRICT
         ),
-        ForeignKey(
-            entity = Pengguna::class,
-            parentColumns = ["pengguna_id"],
-            childColumns = ["pengguna_id"],
-            onDelete = ForeignKey.RESTRICT
-        )
+        ForeignKey(entity = Pemilik::class, parentColumns = ["pemilik_id"], childColumns = ["pemilik_id"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
         Index(value = ["toko_id", "tanggal"]),
-        Index(value = ["pengguna_id"])
+        Index(value = ["pemilik_id"])
     ]
 )
 data class Pengeluaran(
@@ -562,8 +526,8 @@ data class Pengeluaran(
     @ColumnInfo(name = "toko_id")
     val tokoId: String,
 
-    @ColumnInfo(name = "pengguna_id")
-    val penggunaId: String,
+    @ColumnInfo(name = "pemilik_id")
+    val pemilikId: String,
 
     val tanggal: Long,
     val kategori: String,
@@ -627,6 +591,24 @@ data class BarangTerlaris(
     val jumlahTerjual: Long
 )
 
+data class TokoDenganPemilik(
+    @Embedded val toko: Toko,
+    @Relation(parentColumn = "toko_id", entityColumn = "toko_id")
+    val pemilik: Pemilik?
+)
+
+data class TokoDenganKasir(
+    @Embedded val toko: Toko,
+    @Relation(parentColumn = "toko_id", entityColumn = "toko_id")
+    val kasir: List<Kasir>
+)
+
+data class KasirDenganProfile(
+    @Embedded val kasir: Kasir,
+    @Relation(parentColumn = "kasir_id", entityColumn = "kasir_id")
+    val profile: Profile?
+)
+
 // =============================================================================
 // DATA ACCESS OBJECTS (DAOs)
 // =============================================================================
@@ -644,33 +626,44 @@ interface TokoDao {
 
     @Query("SELECT * FROM toko WHERE toko_id = :id")
     fun amati(id: String): Flow<Toko?>
+
+    @Transaction
+    @Query("SELECT * FROM toko WHERE toko_id = :id")
+    fun amatiDenganPemilik(id: String): Flow<TokoDenganPemilik?>
+
+    @Transaction
+    @Query("SELECT * FROM toko WHERE toko_id = :id")
+    fun amatiDenganKasir(id: String): Flow<TokoDenganKasir?>
 }
 
 @Dao
-interface PenggunaDao {
-    @Insert
-    suspend fun insert(value: Pengguna)
+interface PemilikDao {
+    @Insert suspend fun insert(value: Pemilik)
+    @Query("SELECT * FROM pemilik WHERE pemilik_id = :id") suspend fun getById(id: String): Pemilik?
+    @Update suspend fun update(value: Pemilik)
+    @Query("SELECT * FROM pemilik WHERE toko_id = :tokoId LIMIT 1") suspend fun getByTokoId(tokoId: String): Pemilik?
+    @Query("SELECT * FROM pemilik WHERE email = :email LIMIT 1") suspend fun findByEmail(email: String): Pemilik?
+    @Query("SELECT * FROM pemilik WHERE nomor_telephone = :nomor LIMIT 1") suspend fun findByNomorTelephone(nomor: String): Pemilik?
+}
 
-    @Query("SELECT * FROM pengguna WHERE pengguna_id = :id")
-    suspend fun getById(id: String): Pengguna?
+@Dao
+interface KasirDao {
+    @Insert suspend fun insert(value: Kasir)
+    @Query("SELECT * FROM kasir WHERE kasir_id = :id") suspend fun getById(id: String): Kasir?
+    @Update suspend fun update(value: Kasir)
+    @Query("SELECT * FROM kasir WHERE toko_id = :tokoId ORDER BY kode_referal_kasir") fun amatiByToko(tokoId: String): Flow<List<Kasir>>
+    @Query("SELECT * FROM kasir WHERE kode_referal_kasir = :kode LIMIT 1") suspend fun findByKodeReferal(kode: String): Kasir?
+    @Transaction
+    @Query("SELECT * FROM kasir WHERE kasir_id = :kasirId")
+    fun amatiDenganProfile(kasirId: String): Flow<KasirDenganProfile?>
+}
 
-    @Update
-    suspend fun update(value: Pengguna)
-
-    @Query("SELECT * FROM pengguna WHERE toko_id = :tokoId AND aktif = 1 ORDER BY nama")
-    fun daftarAktif(tokoId: String): Flow<List<Pengguna>>
-
-    @Query("SELECT * FROM pengguna WHERE google_uid = :uid LIMIT 1")
-    suspend fun findByGoogleUid(uid: String): Pengguna?
-
-    @Query("SELECT * FROM pengguna WHERE nama LIKE '%' || :nama || '%' ORDER BY nama")
-    suspend fun findByNama(nama: String): List<Pengguna>
-
-    @Query("SELECT * FROM pengguna WHERE nomor_telepon = :nomor LIMIT 1")
-    suspend fun findByNomorTelepon(nomor: String): Pengguna?
-
-    @Query("SELECT * FROM pengguna WHERE email = :email LIMIT 1")
-    suspend fun findByEmail(email: String): Pengguna?
+@Dao
+interface ProfileDao {
+    @Insert suspend fun insert(value: Profile)
+    @Query("SELECT * FROM profile WHERE kasir_id = :kasirId") suspend fun getByKasirId(kasirId: String): Profile?
+    @Update suspend fun update(value: Profile)
+    @Query("SELECT * FROM profile WHERE kasir_id = :kasirId") fun amatiByKasirId(kasirId: String): Flow<Profile?>
 }
 
 @Dao
@@ -776,8 +769,8 @@ interface KeranjangDao {
     suspend fun delete(id: String)
 
     @androidx.room.Transaction
-    @Query("SELECT * FROM keranjang WHERE pengguna_id = :penggunaId")
-    fun amatiDenganItem(penggunaId: String): Flow<KeranjangDenganItem?>
+    @Query("SELECT * FROM keranjang WHERE kasir_id = :kasirId")
+    fun amatiDenganItem(kasirId: String): Flow<KeranjangDenganItem?>
 }
 
 @Dao
@@ -1001,7 +994,9 @@ interface LogCadanganDao {
 @Database(
     entities = [
         Toko::class,
-        Pengguna::class,
+        Pemilik::class,
+        Kasir::class,
+        Profile::class,
         Langganan::class,
         Barang::class,
         SatuanHarga::class,
@@ -1016,13 +1011,15 @@ interface LogCadanganDao {
         Pengeluaran::class,
         LogCadangan::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(PosConverters::class)
 abstract class PosDatabase : RoomDatabase() {
     abstract fun tokoDao(): TokoDao
-    abstract fun penggunaDao(): PenggunaDao
+    abstract fun pemilikDao(): PemilikDao
+    abstract fun kasirDao(): KasirDao
+    abstract fun profileDao(): ProfileDao
     abstract fun langgananDao(): LanggananDao
     abstract fun barangDao(): BarangDao
     abstract fun satuanHargaDao(): SatuanHargaDao
@@ -1047,7 +1044,7 @@ abstract class PosDatabase : RoomDatabase() {
                     context.applicationContext,
                     PosDatabase::class.java,
                     "pos_database"
-                ).build()
+                ).fallbackToDestructiveMigration(dropAllTables = true).build()
                 INSTANCE = instance
                 instance
             }

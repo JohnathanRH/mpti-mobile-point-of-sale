@@ -24,8 +24,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.mpti_mobile_point_of_sale.data.local.Pengguna
-import com.example.mpti_mobile_point_of_sale.data.local.Peran
+import androidx.room.withTransaction
+import com.example.mpti_mobile_point_of_sale.data.local.JenisAkun
+import com.example.mpti_mobile_point_of_sale.data.local.Pemilik
 import com.example.mpti_mobile_point_of_sale.data.local.PosDatabase
 import com.example.mpti_mobile_point_of_sale.data.local.Toko
 import com.example.mpti_mobile_point_of_sale.core.auth.SessionManager
@@ -120,44 +121,34 @@ fun CreatePinScreen(
                                 // Validate
                                 if (pin == confirmPin) {
                                     coroutineScope.launch {
-                                        // 1. Delete Cache
                                         val prefs = context.getSharedPreferences("register_cache", Context.MODE_PRIVATE)
                                         prefs.edit().clear().apply()
-                                        
-                                        // 2. Create account in DB
                                         val db = PosDatabase.getDatabase(context)
                                         val tokoId = UUID.randomUUID().toString()
-                                        val penggunaId = UUID.randomUUID().toString()
-                                        
-                                        val mockSalt = "random_salt"
-                                        val mockHash = pin
-                
-                                        val toko = Toko(
-                                            tokoId = tokoId,
-                                            namaToko = registerState.shopName.ifBlank { "Toko ${registerState.name}" },
-                                            alamat = "Belum diatur",
-                                            dibuat = System.currentTimeMillis()
-                                        )
-                                        
-                                        val pengguna = Pengguna(
-                                            penggunaId = penggunaId,
-                                            tokoId = tokoId,
-                                            nama = registerState.name,
-                                            password = registerState.password,
-                                            email = registerState.email,
-                                            nomorTelepon = registerState.phoneNumber,
-                                            peran = Peran.PEMILIK,
-                                            googleUid = null,
-                                            pinHash = mockHash,
-                                            pinSalt = mockSalt,
-                                            pinDibuatPada = System.currentTimeMillis()
-                                        )
-                                        
-                                        db.tokoDao().insert(toko)
-                                        db.penggunaDao().insert(pengguna)
-                                        
-                                        SessionManager(context).saveSession(penggunaId, tokoId)
-                                        
+                                        val pemilikId = UUID.randomUUID().toString()
+                                        val now = System.currentTimeMillis()
+
+                                        db.withTransaction {
+                                            db.tokoDao().insert(
+                                                Toko(
+                                                    tokoId = tokoId,
+                                                    namaToko = registerState.shopName.ifBlank { "Toko ${registerState.name}" },
+                                                    alamat = "Belum diatur",
+                                                    dibuat = now
+                                                )
+                                            )
+                                            db.pemilikDao().insert(
+                                                Pemilik(
+                                                    pemilikId = pemilikId,
+                                                    tokoId = tokoId,
+                                                    nama = registerState.name,
+                                                    email = registerState.email,
+                                                    nomorTelephone = registerState.phoneNumber,
+                                                    password = pin
+                                                )
+                                            )
+                                        }
+                                        SessionManager(context).saveSession(pemilikId, tokoId, JenisAkun.PEMILIK)
                                         onPinCreated()
                                     }
                                 } else {
@@ -200,8 +191,7 @@ fun CreatePinScreenPreview() {
                 name = "John Doe",
                 shopName = "John's Shop",
                 email = "john@example.com",
-                phoneNumber = "081234567890",
-                password = "password123"
+                phoneNumber = "081234567890"
             )
         )
     }
