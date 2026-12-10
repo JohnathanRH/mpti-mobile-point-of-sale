@@ -144,8 +144,7 @@ fun CreatePinScreen(
                                                     nama = registerState.name,
                                                     email = registerState.email,
                                                     nomorTelephone = registerState.phoneNumber,
-                                                    pinHash = pin,
-                                                    pinCreatedAt = now
+                                                    password = pin
                                                 )
                                             )
                                         }

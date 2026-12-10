@@ -14,9 +14,13 @@ data class RegisterState(
     val shopName: String = "",
     val email: String = "",
     val phoneNumber: String = "",
+    val password: String = "",
+    val confirmPassword: String = "",
     val nameError: String? = null,
     val emailError: String? = null,
-    val phoneError: String? = null
+    val phoneError: String? = null,
+    val passwordError: String? = null,
+    val confirmPasswordError: String? = null
 )
 
 class RegisterViewModel : ViewModel() {
@@ -62,6 +66,12 @@ class RegisterViewModel : ViewModel() {
         _state.update { it.copy(phoneNumber = phone, phoneError = null) }
         saveCache(context)
     }
+    fun onPasswordChange(password: String) {
+        _state.update { it.copy(password = password, passwordError = null) }
+    }
+    fun onConfirmPasswordChange(confirmPassword: String) {
+        _state.update { it.copy(confirmPassword = confirmPassword, confirmPasswordError = null) }
+    }
 
     suspend fun validateAndSubmit(context: Context): Boolean {
         val current = _state.value
@@ -78,6 +88,14 @@ class RegisterViewModel : ViewModel() {
         var phoneError = if (phoneValid) null else "Phone number must start with 62 or 0"
         if (!phoneValid) valid = false
 
+        val passwordValid = current.password.length >= 6
+        val passwordError = if (passwordValid) null else "Password must be at least 6 characters"
+        if (!passwordValid) valid = false
+
+        val confirmPasswordValid = current.password == current.confirmPassword
+        val confirmPasswordError = if (confirmPasswordValid) null else "Passwords do not match"
+        if (!confirmPasswordValid) valid = false
+
         if (valid) {
             val ownerDao = PosDatabase.getDatabase(context).pemilikDao()
             if (ownerDao.findByEmail(current.email) != null) {
@@ -91,7 +109,13 @@ class RegisterViewModel : ViewModel() {
         }
 
         _state.update {
-            it.copy(emailError = emailError, nameError = nameError, phoneError = phoneError)
+            it.copy(
+                emailError = emailError,
+                nameError = nameError,
+                phoneError = phoneError,
+                passwordError = passwordError,
+                confirmPasswordError = confirmPasswordError
+            )
         }
         return valid
     }

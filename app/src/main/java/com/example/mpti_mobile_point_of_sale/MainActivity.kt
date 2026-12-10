@@ -23,10 +23,8 @@ import com.example.mpti_mobile_point_of_sale.data.local.JenisAkun
 import com.example.mpti_mobile_point_of_sale.data.local.PosDatabase
 import com.example.mpti_mobile_point_of_sale.ui.components.DrawerMenuItem
 import com.example.mpti_mobile_point_of_sale.ui.components.PosNavigationDrawer
-import com.example.mpti_mobile_point_of_sale.ui.screens.createpin.CreatePinScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.login.LoginScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.owner_dashboard.OwnerDashboardScreen
-import com.example.mpti_mobile_point_of_sale.ui.screens.pin.PinEntryScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.register.RegisterScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.register.RegisterState
 import com.example.mpti_mobile_point_of_sale.ui.screens.browse.StoreItemsBrowseScreen
@@ -34,7 +32,7 @@ import com.example.mpti_mobile_point_of_sale.ui.theme.Mpti_mobile_point_of_saleT
 import kotlinx.coroutines.launch
 
 enum class ScreenState {
-    LOGIN, REGISTER, PIN_CREATION, PIN_ENTRY, DASHBOARD, STORE_ITEMS
+    LOGIN, REGISTER, PIN_CREATION, DASHBOARD, STORE_ITEMS
 }
 
 class MainActivity : ComponentActivity() {
@@ -58,7 +56,7 @@ class MainActivity : ComponentActivity() {
 
                 val startScreen = remember {
                     if (sessionManager.isSessionValid()) {
-                        ScreenState.PIN_ENTRY
+                        ScreenState.DASHBOARD
                     } else {
                         ScreenState.LOGIN
                     }
@@ -66,7 +64,6 @@ class MainActivity : ComponentActivity() {
                 var currentScreen by remember { mutableStateOf(startScreen) }
                 var registerState by remember { mutableStateOf(RegisterState()) }
                 var userRole by remember { mutableStateOf<JenisAkun?>(null) }
-                val coroutineScope = rememberCoroutineScope()
                 val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
                 LaunchedEffect(currentScreen) {
@@ -138,35 +135,11 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             ScreenState.PIN_CREATION -> {
-                                CreatePinScreen(
+                                com.example.mpti_mobile_point_of_sale.ui.screens.createpin.CreatePinScreen(
                                     modifier = Modifier.padding(innerPadding),
                                     registerState = registerState,
                                     onPinCreated = {
                                         currentScreen = ScreenState.DASHBOARD
-                                    }
-                                )
-                            }
-                            ScreenState.PIN_ENTRY -> {
-                                PinEntryScreen(
-                                    modifier = Modifier.padding(innerPadding),
-                                    onPinComplete = { enteredPin, reportResult ->
-                                        val accountId = sessionManager.getAccountId()
-                                        if (accountId == null) {
-                                            sessionManager.clearSession()
-                                            currentScreen = ScreenState.LOGIN
-                                            reportResult(false)
-                                        } else {
-                                            coroutineScope.launch {
-                                                val db = PosDatabase.getDatabase(context)
-                                                val isValid = when (sessionManager.getAccountType()) {
-                                                    JenisAkun.PEMILIK -> db.pemilikDao().getById(accountId)?.pinHash == enteredPin
-                                                    JenisAkun.KASIR -> db.kasirDao().getById(accountId)?.pinHash == enteredPin
-                                                    null -> false
-                                                }
-                                                reportResult(isValid)
-                                                if (isValid) currentScreen = ScreenState.DASHBOARD
-                                            }
-                                        }
                                     }
                                 )
                             }

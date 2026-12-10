@@ -53,8 +53,7 @@ data class Pemilik(
     val nama: String,
     val email: String?,
     @ColumnInfo(name = "nomor_telephone") val nomorTelephone: String?,
-    @ColumnInfo(name = "pin_hash") val pinHash: String?,
-    @ColumnInfo(name = "pin_created_at") val pinCreatedAt: Long?
+    val password: String?
 )
 
 @Entity(
@@ -66,7 +65,7 @@ data class Kasir(
     @PrimaryKey @ColumnInfo(name = "kasir_id") val kasirId: String,
     @ColumnInfo(name = "toko_id") val tokoId: String,
     @ColumnInfo(name = "kode_referal_kasir") val kodeReferalKasir: String,
-    @ColumnInfo(name = "pin_hash") val pinHash: String?
+    val password: String?
 )
 
 @Entity(
@@ -1012,7 +1011,7 @@ interface LogCadanganDao {
         Pengeluaran::class,
         LogCadangan::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(PosConverters::class)

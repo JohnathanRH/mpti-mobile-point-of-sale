@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
  * DUMMY DATA ONLY.
  * Remove this seeder and its startup call before deploying the app.
  *
- * Seed account PIN: 123456
+ * Seed account password: 123456
  */
 object DummyDataSeeder {
     private const val PREFS_NAME = "dummy_data_seed"
@@ -43,8 +43,7 @@ object DummyDataSeeder {
                     nama = "Pemilik Dummy",
                     email = "pemilik.dummy@example.test",
                     nomorTelephone = "080000000001",
-                    pinHash = "123456",
-                    pinCreatedAt = System.currentTimeMillis()
+                    password = "123456"
                 )
             )
 
@@ -54,7 +53,7 @@ object DummyDataSeeder {
                     kasirId = CASHIER_ID,
                     tokoId = SHOP_ID,
                     kodeReferalKasir = "DUMMY-REF-001",
-                    pinHash = "654321"
+                    password = "654321"
                 )
             )
             database.profileDao().insert(

@@ -37,7 +37,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.mpti_mobile_point_of_sale.ui.components.CustomTextField
 import com.example.mpti_mobile_point_of_sale.ui.components.PrimaryButton
+import com.example.mpti_mobile_point_of_sale.ui.components.SocialSignInButton
 import kotlinx.coroutines.launch
+import android.util.Log
+import androidx.compose.material3.Checkbox
 
 @Composable
 fun LoginScreen(
@@ -89,8 +92,8 @@ fun LoginScreen(
         CustomTextField(
             value = state.email,
             onValueChange = { viewModel.onEmailChange(it) },
-            label = "Owner email or cashier referral code",
-            keyboardType = KeyboardType.Text,
+            label = if (state.isCashier) "Referral Code" else "Email Address",
+            keyboardType = if (state.isCashier) KeyboardType.Text else KeyboardType.Email,
             isError = state.emailError != null,
             errorMessage = state.emailError
         )
@@ -100,8 +103,8 @@ fun LoginScreen(
         CustomTextField(
             value = state.password,
             onValueChange = { viewModel.onPasswordChange(it) },
-            label = "PIN",
-            keyboardType = KeyboardType.NumberPassword,
+            label = "Password",
+            keyboardType = KeyboardType.Password,
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             isError = state.passwordError != null,
             errorMessage = state.passwordError,
@@ -114,6 +117,19 @@ fun LoginScreen(
                 }
             }
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = state.isCashier,
+                onCheckedChange = { viewModel.onIsCashierChange(it) }
+            )
+            Text("As Cashier", style = MaterialTheme.typography.bodyMedium)
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -144,7 +160,17 @@ fun LoginScreen(
             HorizontalDivider(modifier = Modifier.weight(1f))
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (!state.isCashier) {
+            SocialSignInButton(
+                text = "Login with Google",
+                onClick = {
+                    Log.d("LoginScreen", "Login with Google clicked")
+                }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         TextButton(onClick = onNavigateToRegister) {
             Text("Create an Account")
