@@ -222,6 +222,7 @@ class MainActivity : ComponentActivity() {
                                 OwnerDashboardScreen(
                                     onSignOut = {
                                         sessionManager.clearSession()
+                                        viewModelStore.clear() // Clears all cached ViewModels to prevent state bleeding into new sessions
                                         currentScreen = ScreenState.LOGIN
                                     }
                                 )

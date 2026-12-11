@@ -8,130 +8,155 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.mpti_mobile_point_of_sale.core.auth.SessionManager
+import com.example.mpti_mobile_point_of_sale.data.local.Barang
+import com.example.mpti_mobile_point_of_sale.data.local.PosDatabase
 import com.example.mpti_mobile_point_of_sale.ui.components.LargeItemCard
 import com.example.mpti_mobile_point_of_sale.ui.components.SearchBar
 import com.example.mpti_mobile_point_of_sale.ui.components.SmallItemCard
-
-// --- Fake data models for mockup purposes ---
-data class MockItem(
-    val id: String,
-    val name: String,
-    val description: String
-)
-
-// Fake data indicating some recently added items
-private val MOCK_RECENTLY_ADDED = listOf(
-    MockItem("1", "Kopi Susu Gula Aren", "Kopi dengan susu segar dan gula aren asli yang manis dan legit, cocok untuk teman nongkrong di sore hari yang santai."),
-    MockItem("2", "Teh Tarik", "Teh hitam dicampur susu kental manis, ditarik hingga berbusa tebal."),
-    MockItem("3", "Roti Bakar Coklat", "Roti bakar dengan selai coklat lumer dan taburan keju yang melimpah.")
-)
-
-// Fake data indicating popular items
-private val MOCK_POPULAR_ITEMS = listOf(
-    MockItem("4", "Nasi Goreng Spesial", "Nasi goreng lezat dengan porsi besar dilengkapi telur, sosis, bakso, dan sayuran lengkap."),
-    MockItem("5", "Mie Kuah Pedas", "Mie kuah dengan tingkat kepedasan sesuai selera, ekstra telur dan sayuran hijau."),
-    MockItem("6", "Es Jeruk Peras", "Es jeruk segar dari jeruk murni pilihan terbaik tanpa pemanis buatan sama sekali.")
-)
-
-// Combines all items to represent the entire store inventory
-private val MOCK_ALL_ITEMS = MOCK_RECENTLY_ADDED + MOCK_POPULAR_ITEMS + listOf(
-    MockItem("7", "Ayam Penyet", "Ayam goreng yang dipenyet dengan sambal terasi super pedas dan gurih, disajikan dengan nasi hangat."),
-    MockItem("8", "Sate Ayam", "Sate ayam 10 tusuk dengan bumbu kacang khas madura, kecap manis, dan irisan bawang merah segar."),
-    MockItem("9", "Jus Alpukat", "Jus alpukat mentega kental dan manis dengan taburan coklat kental manis di pinggiran gelas besar.")
-)
+import kotlinx.coroutines.flow.flowOf
 
 @Composable
 fun StoreItemsBrowseScreen(modifier: Modifier = Modifier) {
-    var searchQuery by remember { mutableStateOf("") }
+    var selectedBarang by remember { mutableStateOf<Barang?>(null) }
 
-    // Use a single LazyColumn for the entire screen to allow smooth scrolling
-    // containing both horizontally scrollable sections (LazyRow) and vertical list items.
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(vertical = 16.dp)
-    ) {
-        // Search Bar Section (Max Width)
-        item {
-            SearchBar(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it }
-            )
-        }
+    if (selectedBarang != null) {
+        StoreItemsReadScreen(
+            barangId = selectedBarang!!.barangId,
+            barangInstance = selectedBarang,
+            onBack = { selectedBarang = null },
+            modifier = modifier
+        )
+    } else {
+        val context = LocalContext.current
+        val db = remember { PosDatabase.getDatabase(context) }
+        val sessionManager = remember { SessionManager(context) }
+        val tokoId = remember { sessionManager.getTokoId() }
 
-        // Recently Added Section (Horizontally scrollable row)
-        item {
-            Column {
-                Text(
-                    text = "Recently Added",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 12.dp)
+        var searchQuery by remember { mutableStateOf("") }
+
+        // Fetch all active items matching the search query for the current store
+        val allItems by remember(tokoId, searchQuery) {
+            if (tokoId != null) {
+                db.barangDao().cariAktifByNama(tokoId, searchQuery)
+            } else {
+                flowOf(emptyList())
+            }
+        }.collectAsState(initial = emptyList())
+
+        // Derived collections for different sections
+        val recentlyAdded = remember(allItems) { allItems.take(5) } // Mocking recently added using the first 5 items
+        val popularItems = remember { emptyList<Barang>() } // Intentionally left empty as requested
+
+        // Use a single LazyColumn for the entire screen to allow smooth scrolling
+        // containing both horizontally scrollable sections (LazyRow) and vertical list items.
+        LazyColumn(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            contentPadding = PaddingValues(vertical = 16.dp)
+        ) {
+            // Search Bar Section (Max Width)
+            item {
+                SearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it }
                 )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(MOCK_RECENTLY_ADDED) { item ->
-                        SmallItemCard(
-                            name = item.name,
-                            description = item.description,
-                            onClick = { println("Clicked Recently Added: ${item.name}") }
+            }
+
+            // Recently Added Section (Horizontally scrollable row)
+            item {
+                Column {
+                    Text(
+                        text = "Recently Added",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                    if (recentlyAdded.isEmpty()) {
+                        Text(
+                            text = "Items are unavailable at this time",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    } else {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(recentlyAdded) { item ->
+                                SmallItemCard(
+                                    item = item,
+                                    onClick = { selectedBarang = item }
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // Popular Items Section (Horizontally scrollable row)
-        item {
-            Column {
-                Text(
-                    text = "Popular",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(MOCK_POPULAR_ITEMS) { item ->
-                        SmallItemCard(
-                            name = item.name,
-                            description = item.description,
-                            onClick = { println("Clicked Popular: ${item.name}") }
+            // Popular Items Section (Horizontally scrollable row)
+            item {
+                Column {
+                    Text(
+                        text = "Popular",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                    if (popularItems.isEmpty()) {
+                        Text(
+                            text = "Items are unavailable at this time",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    } else {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(popularItems) { item ->
+                                SmallItemCard(
+                                    item = item,
+                                    onClick = { selectedBarang = item }
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // All Items Header
-        item {
-            Text(
-                text = "All Items",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-        }
+            // All Items Header
+            item {
+                Text(
+                    text = "All Items",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
 
-        // All Items Section (Displays items vertically taking max width)
-        // We filter items by name if there is a search query present.
-        val displayedItems = MOCK_ALL_ITEMS.filter {
-            it.name.contains(searchQuery, ignoreCase = true)
-        }
-
-        items(displayedItems) { item ->
-            LargeItemCard(
-                name = item.name,
-                description = item.description,
-                onClick = { println("Clicked from All Items: ${item.name}") },
-                modifier = Modifier.padding(bottom = 12.dp) // Spacing between vertical cards
-            )
+            // All Items Section (Displays items vertically taking max width)
+            if (allItems.isEmpty()) {
+                item {
+                    Text(
+                        text = "Items are unavailable at this time",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            } else {
+                items(allItems) { item ->
+                    LargeItemCard(
+                        item = item,
+                        onClick = { selectedBarang = item },
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                }
+            }
         }
     }
 }
