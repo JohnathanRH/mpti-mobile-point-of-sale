@@ -1,5 +1,6 @@
 package com.example.mpti_mobile_point_of_sale.ui.screens.createkasir
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +58,10 @@ fun CreateKasirScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var pinVisible by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) {
+        viewModel.resetFormAndGenerateCode(context)
+    }
+
     Scaffold(
         topBar = {
             MptiTopAppBar(
@@ -82,8 +88,9 @@ fun CreateKasirScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             InfoRowItem(
-                label = "Cashier",
+                label = "Cashier Code",
                 value = state.kodeReferalKasir,
+                isCopyable = true,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
 
@@ -166,6 +173,7 @@ fun CreateKasirScreen(
                 onClick = {
                     coroutineScope.launch {
                         if (viewModel.validateAndSubmit(context)) {
+                            Toast.makeText(context, "Kasir baru berhasil dibuat!", Toast.LENGTH_SHORT).show()
                             onSubmitSuccess()
                         }
                     }

@@ -36,9 +36,28 @@ class CreateNewKasirViewModel : ViewModel() {
         generateNewReferralCode()
     }
 
+    suspend fun resetFormAndGenerateCode(context: Context? = null) {
+        val newCode = if (context != null) {
+            generateUniqueReferralCode(context)
+        } else {
+            generateReferralCode()
+        }
+        _state.value = CreateKasirState(kodeReferalKasir = newCode)
+    }
+
     fun generateNewReferralCode() {
         val code = generateReferralCode()
         _state.update { it.copy(kodeReferalKasir = code) }
+    }
+
+    private suspend fun generateUniqueReferralCode(context: Context): String {
+        val db = PosDatabase.getDatabase(context)
+        var code: String
+        do {
+            code = generateReferralCode()
+            val existing = db.kasirDao().findByKodeReferal(code)
+        } while (existing != null)
+        return code
     }
 
     private fun generateReferralCode(): String {

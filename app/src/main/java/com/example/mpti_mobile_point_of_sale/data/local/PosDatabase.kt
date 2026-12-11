@@ -595,6 +595,17 @@ data class BarangTerlaris(
     val jumlahTerjual: Long
 )
 
+data class BarangKasir(
+    val barangId: String,
+    val nama: String,
+    val stok: Long,
+    val satuanId: String,
+    val namaSatuan: String,
+    val isi: Long,
+    val hargaJual: Long,
+    val barcode: String? = null
+)
+
 data class TokoDenganPemilik(
     @Embedded val toko: Toko,
     @Relation(parentColumn = "toko_id", entityColumn = "toko_id")
@@ -728,6 +739,19 @@ interface BarangDao {
     @Query("SELECT * FROM barang WHERE toko_id = :tokoId AND aktif = 1 AND nama LIKE '%' || :nama || '%' ORDER BY nama")
     fun cariAktifByNama(tokoId: String, nama: String): Flow<List<Barang>>
 
+    @Query("""
+        SELECT barang.barang_id AS barangId, barang.nama AS nama, barang.stok AS stok,
+               satuan_harga.satuan_id AS satuanId, satuan_harga.nama_satuan AS namaSatuan,
+               satuan_harga.isi AS isi, satuan_harga.harga_jual AS hargaJual,
+               satuan_harga.barcode AS barcode
+        FROM barang
+        JOIN satuan_harga ON satuan_harga.barang_id = barang.barang_id
+        WHERE barang.toko_id = :tokoId AND barang.aktif = 1
+          AND satuan_harga.aktif = 1 AND satuan_harga.is_dasar = 1
+        ORDER BY barang.nama COLLATE NOCASE ASC
+    """)
+    fun daftarUntukKasir(tokoId: String): Flow<List<BarangKasir>>
+
     @Query(
         """
         SELECT barang.* FROM barang 
@@ -810,6 +834,9 @@ interface KeranjangDao {
     @Query("SELECT * FROM keranjang WHERE keranjang_id = :id")
     suspend fun getById(id: String): Keranjang?
 
+    @Query("SELECT * FROM keranjang WHERE kasir_id = :kasirId LIMIT 1")
+    suspend fun getByKasir(kasirId: String): Keranjang?
+
     @Update
     suspend fun update(value: Keranjang)
 
@@ -843,6 +870,9 @@ interface KeranjangItemDao {
 
     @Query("SELECT * FROM keranjang_item WHERE keranjang_id = :keranjangId AND satuan_id = :satuanId LIMIT 1")
     suspend fun cari(keranjangId: String, satuanId: String): KeranjangItem?
+
+    @Query("SELECT * FROM keranjang_item WHERE keranjang_id = :keranjangId")
+    suspend fun daftarByKeranjang(keranjangId: String): List<KeranjangItem>
 }
 
 @Dao

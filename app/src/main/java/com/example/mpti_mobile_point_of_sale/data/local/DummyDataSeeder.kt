@@ -2,6 +2,7 @@ package com.example.mpti_mobile_point_of_sale.data.local
 
 import android.content.Context
 import androidx.room.withTransaction
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
@@ -10,6 +11,13 @@ import java.util.concurrent.TimeUnit
  *
  * Seed account password: 123456
  */
+private data class DemoProductItem(
+    val name: String,
+    val unitName: String,
+    val price: Long,
+    val barcode: String?
+)
+
 object DummyDataSeeder {
     private const val PREFS_NAME = "dummy_data_seed"
     private const val KEY_SEEDED = "seeded_v2"
@@ -253,5 +261,55 @@ object DummyDataSeeder {
         }
 
         prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+    }
+
+    /**
+     * DUMMY VISIBILITY ONLY: remove this function before deployment.
+     * Adds visible demo products for the current cashier's shop in debug builds
+     * when that shop has no products eligible for the cashier list.
+     */
+    suspend fun seedCashierProductsIfMissing(context: Context, database: PosDatabase, tokoId: String) {
+        // DUMMY VISIBILITY ONLY: debug guard; remove with this helper before deployment.
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (database.tokoDao().getById(tokoId) == null) return
+
+        database.withTransaction {
+            if (database.barangDao().daftarUntukKasir(tokoId).first().isNotEmpty()) return@withTransaction
+
+            val now = System.currentTimeMillis()
+            val demoProducts = listOf(
+                DemoProductItem("Barang Demo Kasir 1 (DUMMY)", "pcs", 12000L, "8991001001"),
+                DemoProductItem("Barang Demo Kasir 2 (DUMMY)", "pcs", 7000L, "8991001002")
+            )
+            demoProducts.forEach { item ->
+                val productId = java.util.UUID.randomUUID().toString()
+                val unitId = java.util.UUID.randomUUID().toString()
+                database.barangDao().insert(
+                    Barang(
+                        barangId = productId,
+                        tokoId = tokoId,
+                        nama = item.name,
+                        satuanDasar = item.unitName,
+                        stok = 20,
+                        stokDiverifikasiPada = now,
+                        stokMinimum = 3
+                    )
+                )
+                database.satuanHargaDao().insert(
+                    SatuanHarga(
+                        satuanId = unitId,
+                        barangId = productId,
+                        barcode = item.barcode,
+                        namaSatuan = item.unitName,
+                        isi = 1,
+                        hargaJual = item.price,
+                        hargaGrosir = null,
+                        minQtyGrosir = null,
+                        isDasar = true,
+                        aktif = true
+                    )
+                )
+            }
+        }
     }
 }
