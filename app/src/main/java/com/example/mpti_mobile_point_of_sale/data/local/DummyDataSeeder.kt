@@ -10,6 +10,13 @@ import java.util.concurrent.TimeUnit
  *
  * Seed account password: 123456
  */
+private data class DemoProductItem(
+    val name: String,
+    val unitName: String,
+    val price: Long,
+    val barcode: String?
+)
+
 object DummyDataSeeder {
     private const val PREFS_NAME = "dummy_data_seed"
     private const val KEY_SEEDED = "seeded_v2"
@@ -43,7 +50,8 @@ object DummyDataSeeder {
                     nama = "Pemilik Dummy",
                     email = "pemilik.dummy@example.test",
                     nomorTelephone = "080000000001",
-                    password = "123456"
+                    password = "123456",
+                    pin = "123456"
                 )
             )
 
@@ -53,14 +61,17 @@ object DummyDataSeeder {
                     kasirId = CASHIER_ID,
                     tokoId = SHOP_ID,
                     kodeReferalKasir = "DUMMY-REF-001",
-                    password = "654321"
+                    password = "654321",
+                    pin = "654321"
                 )
             )
             database.profileDao().insert(
                 Profile(
                     kasirId = CASHIER_ID,
                     nama = "Kasir Dummy",
-                    alamat = "Jl. Contoh No. 123"
+                    alamat = "Jl. Contoh No. 123",
+                    email = "kasir.dummy@example.test",
+                    nomorTelephone = "080000000002"
                 )
             )
 
@@ -249,5 +260,61 @@ object DummyDataSeeder {
         }
 
         prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+    }
+
+    /**
+     * DUMMY VISIBILITY ONLY: remove this function before deployment.
+     * Adds visible demo products for the current cashier's shop in debug builds
+     * when that shop has no products eligible for the cashier list.
+     */
+    suspend fun seedCashierProductsIfMissing(context: Context, database: PosDatabase, tokoId: String) {
+        // DUMMY VISIBILITY ONLY: debug guard; remove with this helper before deployment.
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (database.tokoDao().getById(tokoId) == null) return
+
+        database.withTransaction {
+            val now = System.currentTimeMillis()
+            val demoProducts = listOf(
+                DemoProductItem("TORA SUSU FULL CREAM 31G", "pcs", 1500L, "8996001402023"),
+                DemoProductItem("INDOMIE GORENG 85G", "pcs", 3500L, "8994963003876"),
+                DemoProductItem("OMBE AIR 600ML", "pcs", 2500L, "8997234230049"),
+                DemoProductItem("KECAP SEDAP 275ML", "pcs", 8000L, "8998866608015"),
+                DemoProductItem("TEH POCI VANILLA 25'S", "pcs", 6000L, "8886007811113")
+            )
+            demoProducts.forEach { item ->
+                if (item.barcode != null &&
+                    database.satuanHargaDao().cariByBarcode(item.barcode) != null
+                ) {
+                    return@forEach
+                }
+                val productId = java.util.UUID.randomUUID().toString()
+                val unitId = java.util.UUID.randomUUID().toString()
+                database.barangDao().insert(
+                    Barang(
+                        barangId = productId,
+                        tokoId = tokoId,
+                        nama = item.name,
+                        satuanDasar = item.unitName,
+                        stok = 20,
+                        stokDiverifikasiPada = now,
+                        stokMinimum = 3
+                    )
+                )
+                database.satuanHargaDao().insert(
+                    SatuanHarga(
+                        satuanId = unitId,
+                        barangId = productId,
+                        barcode = item.barcode,
+                        namaSatuan = item.unitName,
+                        isi = 1,
+                        hargaJual = item.price,
+                        hargaGrosir = null,
+                        minQtyGrosir = null,
+                        isDasar = true,
+                        aktif = true
+                    )
+                )
+            }
+        }
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.mpti_mobile_point_of_sale.data.local.Barang
 
 // Helper extension to enforce a strict character limit for descriptions,
 // appending "..." if it exceeds the max limit.
@@ -23,13 +24,12 @@ private fun String.truncate(maxChars: Int): String {
 
 @Composable
 fun SmallItemCard(
-    name: String,
-    description: String,
+    item: Barang,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Estimating ~45 characters for a nicely fitted 2-line description in a small card
-    val displayDescription = description.truncate(45)
+    val displayDescription = "Stok: ${item.stok} ${item.satuanDasar}".truncate(45)
 
     Card(
         modifier = modifier
@@ -57,7 +57,7 @@ fun SmallItemCard(
                 modifier = Modifier.padding(8.dp)
             ) {
                 Text(
-                    text = name,
+                    text = item.nama,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -78,13 +78,12 @@ fun SmallItemCard(
 
 @Composable
 fun LargeItemCard(
-    name: String,
-    description: String,
+    item: Barang,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Estimating ~100 characters for a 3-line description in a full-width large card
-    val displayDescription = description.truncate(100)
+    val displayDescription = "Stok: ${item.stok} ${item.satuanDasar}".truncate(100)
 
     Card(
         modifier = modifier
@@ -113,7 +112,7 @@ fun LargeItemCard(
                     .weight(1f)
             ) {
                 Text(
-                    text = name,
+                    text = item.nama,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,

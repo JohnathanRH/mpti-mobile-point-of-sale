@@ -1,5 +1,7 @@
 package com.example.mpti_mobile_point_of_sale.ui.components
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +28,7 @@ fun PosNavigationDrawer(
     gesturesEnabled: Boolean = true,
     menuItems: List<DrawerMenuItem>,
     onItemClick: (String) -> Unit,
+    onLogout: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     ModalNavigationDrawer(
@@ -49,6 +52,17 @@ fun PosNavigationDrawer(
                         selected = false,
                         onClick = { onItemClick(item.route) },
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+                if (onLogout != null) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    HorizontalDivider()
+                    NavigationDrawerItem(
+                        label = { Text("Logout") },
+                        selected = false,
+                        onClick = onLogout,
+                        icon = { androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
             }

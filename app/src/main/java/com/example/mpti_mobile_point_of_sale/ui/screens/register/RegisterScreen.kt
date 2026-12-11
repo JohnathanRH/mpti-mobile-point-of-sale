@@ -157,33 +157,6 @@ fun RegisterScreen(
             onClick = {
                 coroutineScope.launch {
                     if (viewModel.validateAndSubmit(context)) {
-                        val db = PosDatabase.getDatabase(context)
-                        val tokoId = UUID.randomUUID().toString()
-                        val pemilikId = UUID.randomUUID().toString()
-                        val now = System.currentTimeMillis()
-
-                        db.withTransaction {
-                            db.tokoDao().insert(
-                                Toko(
-                                    tokoId = tokoId,
-                                    namaToko = state.shopName.ifBlank { "Toko ${state.name}" },
-                                    alamat = "Belum diatur",
-                                    dibuat = now
-                                )
-                            )
-                            db.pemilikDao().insert(
-                                Pemilik(
-                                    pemilikId = pemilikId,
-                                    tokoId = tokoId,
-                                    nama = state.name,
-                                    email = state.email,
-                                    nomorTelephone = state.phoneNumber,
-                                    password = state.password
-                                )
-                            )
-                        }
-                        SessionManager(context).saveSession(pemilikId, tokoId, JenisAkun.PEMILIK)
-                        context.getSharedPreferences("register_cache", Context.MODE_PRIVATE).edit().clear().apply()
                         onRegisterSuccess(state)
                     }
                 }
