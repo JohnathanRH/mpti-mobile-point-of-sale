@@ -5,7 +5,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,11 +24,20 @@ import java.util.Locale
 fun CashierScreen(
     viewModel: CashierViewModel,
     onOpenCheckout: () -> Unit,
+    onScanBarcode: () -> Unit,
+    onOpenDrawer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     LaunchedEffect(viewModel) { viewModel.start(context) }
     val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(state.message) {
+        state.message?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearMessage()
+        }
+    }
     var query by remember { mutableStateOf("") }
     val products = remember(state.products, query) {
         val q = query.trim()
@@ -48,14 +59,37 @@ fun CashierScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                SearchBar(
-                    query = query,
-                    onQueryChange = { query = it },
-                    placeholder = "Cari nama atau barcode barang..."
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onOpenDrawer) {
+                        Icon(Icons.Default.Menu, contentDescription = "Buka menu kasir")
+                    }
+                    Text("Kasir", style = MaterialTheme.typography.titleLarge)
+                }
             }
-            if (state.message != null) {
-                item { Text(state.message.orEmpty(), color = MaterialTheme.colorScheme.error) }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SearchBar(
+                        query = query,
+                        onQueryChange = { query = it },
+                        modifier = Modifier.weight(1f),
+                        placeholder = "Cari nama atau barcode barang..."
+                    )
+                    IconButton(
+                        onClick = onScanBarcode,
+                        modifier = Modifier.padding(start = 4.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.QrCodeScanner,
+                            contentDescription = "Pindai barcode barang"
+                        )
+                    }
+                }
             }
             if (products.isEmpty() && state.isReady) {
                 item {
@@ -76,6 +110,10 @@ fun CashierScreen(
             }
         }
 
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp)
+        )
         FloatingActionButton(
             onClick = onOpenCheckout,
             modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)

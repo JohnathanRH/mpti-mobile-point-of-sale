@@ -2,7 +2,6 @@ package com.example.mpti_mobile_point_of_sale.data.local
 
 import android.content.Context
 import androidx.room.withTransaction
-import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
@@ -274,14 +273,20 @@ object DummyDataSeeder {
         if (database.tokoDao().getById(tokoId) == null) return
 
         database.withTransaction {
-            if (database.barangDao().daftarUntukKasir(tokoId).first().isNotEmpty()) return@withTransaction
-
             val now = System.currentTimeMillis()
             val demoProducts = listOf(
-                DemoProductItem("Barang Demo Kasir 1 (DUMMY)", "pcs", 12000L, "8991001001"),
-                DemoProductItem("Barang Demo Kasir 2 (DUMMY)", "pcs", 7000L, "8991001002")
+                DemoProductItem("TORA SUSU FULL CREAM 31G", "pcs", 1500L, "8996001402023"),
+                DemoProductItem("INDOMIE GORENG 85G", "pcs", 3500L, "8994963003876"),
+                DemoProductItem("OMBE AIR 600ML", "pcs", 2500L, "8997234230049"),
+                DemoProductItem("KECAP SEDAP 275ML", "pcs", 8000L, "8998866608015"),
+                DemoProductItem("TEH POCI VANILLA 25'S", "pcs", 6000L, "8886007811113")
             )
             demoProducts.forEach { item ->
+                if (item.barcode != null &&
+                    database.satuanHargaDao().cariByBarcode(item.barcode) != null
+                ) {
+                    return@forEach
+                }
                 val productId = java.util.UUID.randomUUID().toString()
                 val unitId = java.util.UUID.randomUUID().toString()
                 database.barangDao().insert(

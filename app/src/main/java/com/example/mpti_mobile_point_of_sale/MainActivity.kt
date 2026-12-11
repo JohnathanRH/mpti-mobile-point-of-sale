@@ -24,6 +24,7 @@ import com.example.mpti_mobile_point_of_sale.data.local.PosDatabase
 import com.example.mpti_mobile_point_of_sale.ui.components.DrawerMenuItem
 import com.example.mpti_mobile_point_of_sale.ui.components.PosNavigationDrawer
 import com.example.mpti_mobile_point_of_sale.ui.screens.browse.StoreItemsBrowseScreen
+import com.example.mpti_mobile_point_of_sale.ui.screens.cashier.BarcodeScannerScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.cashier.CashierCheckoutScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.cashier.CashierScreen
 import com.example.mpti_mobile_point_of_sale.ui.screens.cashier.CashierPaymentMethod
@@ -40,7 +41,7 @@ import com.example.mpti_mobile_point_of_sale.ui.theme.Mpti_mobile_point_of_saleT
 import kotlinx.coroutines.launch
 
 enum class ScreenState {
-    LOGIN, REGISTER, PIN_CREATION, DASHBOARD, STORE_ITEMS, SHOP_EMPLOYEES, CREATE_KASIR, CASHIER, CASHIER_CHECKOUT, CASHIER_PAYMENT, CASHIER_PAYMENT_RESULT
+    LOGIN, REGISTER, PIN_CREATION, DASHBOARD, STORE_ITEMS, SHOP_EMPLOYEES, CREATE_KASIR, CASHIER, CASHIER_BARCODE_SCANNER, CASHIER_CHECKOUT, CASHIER_PAYMENT, CASHIER_PAYMENT_RESULT
 }
 
 class MainActivity : ComponentActivity() {
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
                             ScreenState.SHOP_EMPLOYEES,
                             ScreenState.CREATE_KASIR,
                             ScreenState.CASHIER,
+                            ScreenState.CASHIER_BARCODE_SCANNER,
                             ScreenState.CASHIER_CHECKOUT,
                             ScreenState.CASHIER_PAYMENT,
                             ScreenState.CASHIER_PAYMENT_RESULT
@@ -103,8 +105,8 @@ class MainActivity : ComponentActivity() {
                                 sessionManager.clearSession()
                                 currentScreen = ScreenState.LOGIN
                             }
-                            role == JenisAkun.KASIR && currentScreen !in listOf(ScreenState.CASHIER, ScreenState.CASHIER_CHECKOUT, ScreenState.CASHIER_PAYMENT, ScreenState.CASHIER_PAYMENT_RESULT) -> currentScreen = ScreenState.CASHIER
-                            role == JenisAkun.PEMILIK && currentScreen in listOf(ScreenState.CASHIER, ScreenState.CASHIER_CHECKOUT, ScreenState.CASHIER_PAYMENT, ScreenState.CASHIER_PAYMENT_RESULT) -> currentScreen = ScreenState.DASHBOARD
+                            role == JenisAkun.KASIR && currentScreen !in listOf(ScreenState.CASHIER, ScreenState.CASHIER_BARCODE_SCANNER, ScreenState.CASHIER_CHECKOUT, ScreenState.CASHIER_PAYMENT, ScreenState.CASHIER_PAYMENT_RESULT) -> currentScreen = ScreenState.CASHIER
+                            role == JenisAkun.PEMILIK && currentScreen in listOf(ScreenState.CASHIER, ScreenState.CASHIER_BARCODE_SCANNER, ScreenState.CASHIER_CHECKOUT, ScreenState.CASHIER_PAYMENT, ScreenState.CASHIER_PAYMENT_RESULT) -> currentScreen = ScreenState.DASHBOARD
                         }
                     } else {
                         userRole = null
@@ -121,14 +123,15 @@ class MainActivity : ComponentActivity() {
                             DrawerMenuItem("Finance report", "Finance report"),
                             DrawerMenuItem("Settings", "Settings")
                         )
-                        JenisAkun.KASIR -> emptyList()
+                        JenisAkun.KASIR -> listOf(DrawerMenuItem("Kasir", "Kasir"))
                         null -> emptyList()
                     }
                 }
 
                 PosNavigationDrawer(
                     drawerState = drawerState,
-                    gesturesEnabled = userRole == JenisAkun.PEMILIK && currentScreen in listOf(ScreenState.DASHBOARD, ScreenState.STORE_ITEMS, ScreenState.SHOP_EMPLOYEES),
+                    gesturesEnabled = (userRole == JenisAkun.PEMILIK && currentScreen in listOf(ScreenState.DASHBOARD, ScreenState.STORE_ITEMS, ScreenState.SHOP_EMPLOYEES)) ||
+                        (userRole == JenisAkun.KASIR && currentScreen == ScreenState.CASHIER),
                     menuItems = menuItems,
                     onItemClick = { route ->
                         coroutineScope.launch { drawerState.close() }
@@ -139,8 +142,18 @@ class MainActivity : ComponentActivity() {
                                 "Store items" -> currentScreen = ScreenState.STORE_ITEMS
                                 // TODO: Connect drawer routes when the destination screens are available.
                             }
+                        } else if (userRole == JenisAkun.KASIR && route == "Kasir") {
+                            currentScreen = ScreenState.CASHIER
                         }
-                    }
+                    },
+                    onLogout = if (userRole == JenisAkun.KASIR) {
+                        {
+                            coroutineScope.launch { drawerState.close() }
+                            sessionManager.clearSession()
+                            cashierViewModel.resetSession()
+                            currentScreen = ScreenState.LOGIN
+                        }
+                    } else null
                 ) {
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                         when (currentScreen) {
@@ -184,6 +197,19 @@ class MainActivity : ComponentActivity() {
                                 CashierScreen(
                                     viewModel = cashierViewModel,
                                     onOpenCheckout = { currentScreen = ScreenState.CASHIER_CHECKOUT },
+                                    onScanBarcode = { currentScreen = ScreenState.CASHIER_BARCODE_SCANNER },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } },
+                                    modifier = Modifier.padding(innerPadding)
+                                )
+                            }
+                            ScreenState.CASHIER_BARCODE_SCANNER -> {
+                                BarcodeScannerScreen(
+                                    onClose = { currentScreen = ScreenState.CASHIER },
+                                    onBarcodeDetected = { barcode ->
+                                        val added = cashierViewModel.addScannedBarcode(barcode)
+                                        if (added) currentScreen = ScreenState.CASHIER
+                                        added
+                                    },
                                     modifier = Modifier.padding(innerPadding)
                                 )
                             }
@@ -222,6 +248,7 @@ class MainActivity : ComponentActivity() {
                                 OwnerDashboardScreen(
                                     onSignOut = {
                                         sessionManager.clearSession()
+                                        cashierViewModel.resetSession()
                                         viewModelStore.clear() // Clears all cached ViewModels to prevent state bleeding into new sessions
                                         currentScreen = ScreenState.LOGIN
                                     }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,6 +43,16 @@ class CashierViewModel : ViewModel() {
     private var database: PosDatabase? = null
     private var cashierId: String? = null
     private var tokoId: String? = null
+    private var observeJob: Job? = null
+
+    fun resetSession() {
+        observeJob?.cancel()
+        observeJob = null
+        database = null
+        cashierId = null
+        tokoId = null
+        _state.value = CashierState()
+    }
 
     fun start(context: Context) {
         if (database != null) return
@@ -55,7 +66,7 @@ class CashierViewModel : ViewModel() {
         cashierId = activeCashierId
         tokoId = activeTokoId
 
-        viewModelScope.launch {
+        observeJob = viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 // DUMMY VISIBILITY ONLY: remove this debug seed call before deployment.
                 if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
@@ -81,6 +92,66 @@ class CashierViewModel : ViewModel() {
                 _state.update {
                     it.copy(products = products, quantities = quantities, cartPrices = prices, isReady = true)
                 }
+            }
+        }
+    }
+
+    suspend fun addScannedBarcode(barcode: String): Boolean {
+        val db = database ?: return false
+        val activeCashierId = cashierId ?: return false
+
+        return cartMutex.withLock {
+            try {
+                withContext(Dispatchers.IO) {
+                    db.withTransaction {
+                        val unit = db.satuanHargaDao().cariByBarcode(barcode)
+                            ?: error("Barang tidak ditemukan")
+                        val product = db.barangDao().getById(unit.barangId)
+                            ?: error("Barang tidak ditemukan")
+
+                        if (!product.aktif || !unit.aktif) error("Barang tidak dapat dijual")
+                        if (unit.hargaJual <= 0L) error("Harga barang tidak valid")
+                        if (unit.isi <= 0L) error("Satuan barang tidak valid")
+                        if (product.stok <= 0L) error("Stok barang habis")
+
+                        val cart = db.keranjangDao().getByKasir(activeCashierId)
+                            ?: error("Keranjang tidak tersedia")
+                        val existing = db.keranjangItemDao().cari(cart.keranjangId, unit.satuanId)
+                        val nextQty = (existing?.qty ?: 0L) + 1L
+                        val requiredStock = Math.multiplyExact(nextQty, unit.isi)
+                        if (requiredStock > product.stok) {
+                            error("Stok ${product.nama} tidak mencukupi untuk penambahan berikutnya")
+                        }
+
+                        if (existing == null) {
+                            db.keranjangItemDao().insert(
+                                KeranjangItem(
+                                    keranjangId = cart.keranjangId,
+                                    barangId = product.barangId,
+                                    satuanId = unit.satuanId,
+                                    qty = 1L,
+                                    harga = unit.hargaJual
+                                )
+                            )
+                        } else {
+                            db.keranjangItemDao().update(
+                                existing.copy(qty = nextQty, harga = unit.hargaJual)
+                            )
+                        }
+                        db.keranjangDao().update(cart.copy(diperbarui = System.currentTimeMillis()))
+                        product.nama to nextQty
+                    }
+                }.also { (name, quantity) ->
+                    _state.update {
+                        it.copy(message = "$name berhasil ditambahkan. Jumlah: $quantity")
+                    }
+                }
+                true
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(message = e.localizedMessage ?: "Barang tidak dapat ditambahkan")
+                }
+                false
             }
         }
     }
@@ -234,6 +305,10 @@ class CashierViewModel : ViewModel() {
                 false
             }
         }
+    }
+
+    fun clearMessage() {
+        _state.update { it.copy(message = null) }
     }
 
     fun clearPaymentResult() {
