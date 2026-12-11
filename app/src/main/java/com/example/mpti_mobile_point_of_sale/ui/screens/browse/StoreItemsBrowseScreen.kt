@@ -22,8 +22,14 @@ import kotlinx.coroutines.flow.flowOf
 @Composable
 fun StoreItemsBrowseScreen(modifier: Modifier = Modifier) {
     var selectedBarang by remember { mutableStateOf<Barang?>(null) }
+    var showCreateScreen by remember { mutableStateOf(false) }
 
-    if (selectedBarang != null) {
+    if (showCreateScreen) {
+        StoreItemsCreateScreen(
+            onBack = { showCreateScreen = false },
+            modifier = modifier
+        )
+    } else if (selectedBarang != null) {
         StoreItemsReadScreen(
             barangId = selectedBarang!!.barangId,
             barangInstance = selectedBarang,
@@ -60,6 +66,22 @@ fun StoreItemsBrowseScreen(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(24.dp),
             contentPadding = PaddingValues(vertical = 16.dp)
         ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    androidx.compose.material3.Button(
+                        onClick = { showCreateScreen = true },
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = androidx.compose.ui.graphics.Color(0xFF4CAF50)
+                        )
+                    ) {
+                        Text("+ Add")
+                    }
+                }
+            }
+
             // Search Bar Section (Max Width)
             item {
                 SearchBar(
