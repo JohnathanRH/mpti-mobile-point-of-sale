@@ -595,6 +595,43 @@ data class BarangTerlaris(
     val jumlahTerjual: Long
 )
 
+data class BarangTerlarisDenganNama(
+    @ColumnInfo(name = "barang_id")
+    val barangId: String,
+
+    @ColumnInfo(name = "nama_barang")
+    val namaBarang: String,
+
+    @ColumnInfo(name = "satuan_dasar")
+    val satuanDasar: String,
+
+    @ColumnInfo(name = "jumlah_terjual")
+    val jumlahTerjual: Long,
+
+    @ColumnInfo(name = "total_pendapatan")
+    val totalPendapatan: Long
+)
+
+data class BatchSegeraExpired(
+    @ColumnInfo(name = "batch_id")
+    val batchId: String,
+
+    @ColumnInfo(name = "barang_id")
+    val barangId: String,
+
+    @ColumnInfo(name = "nama_barang")
+    val namaBarang: String,
+
+    @ColumnInfo(name = "satuan_dasar")
+    val satuanDasar: String,
+
+    @ColumnInfo(name = "jumlah_sisa")
+    val jumlahSisa: Long,
+
+    @ColumnInfo(name = "tgl_expired")
+    val tglExpired: Long
+)
+
 data class BarangKasir(
     val barangId: String,
     val nama: String,
@@ -934,6 +971,40 @@ interface TransaksiDao {
         """
     )
     suspend fun jumlahNota(mulai: Long, sampai: Long, metode: MetodeBayar? = null): Long
+
+    @Query(
+        """
+        SELECT COALESCE(SUM(total), 0) FROM transaksi
+        WHERE toko_id = :tokoId
+          AND status = 'SELESAI'
+          AND selesai_pada >= :mulai
+          AND selesai_pada < :sampai
+          AND (:metode IS NULL OR metode_bayar = :metode)
+        """
+    )
+    fun amatiTotalByToko(
+        tokoId: String,
+        mulai: Long,
+        sampai: Long,
+        metode: MetodeBayar? = null
+    ): Flow<Long>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM transaksi
+        WHERE toko_id = :tokoId
+          AND status = 'SELESAI'
+          AND selesai_pada >= :mulai
+          AND selesai_pada < :sampai
+          AND (:metode IS NULL OR metode_bayar = :metode)
+        """
+    )
+    fun amatiJumlahNotaByToko(
+        tokoId: String,
+        mulai: Long,
+        sampai: Long,
+        metode: MetodeBayar? = null
+    ): Flow<Long>
 }
 
 @Dao
@@ -999,6 +1070,38 @@ interface DetailTransaksiDao {
         """
     )
     suspend fun jumlahTanpaHpp(mulai: Long, sampai: Long): Long
+
+    @Query(
+        """
+        SELECT detail_transaksi.barang_id AS barang_id,
+               COALESCE(MAX(barang.nama), MAX(detail_transaksi.nama_barang)) AS nama_barang,
+               COALESCE(MAX(barang.satuan_dasar), MAX(detail_transaksi.nama_satuan)) AS satuan_dasar,
+               SUM(detail_transaksi.qty * detail_transaksi.isi) AS jumlah_terjual,
+               SUM(detail_transaksi.subtotal) AS total_pendapatan
+        FROM detail_transaksi
+        JOIN transaksi ON transaksi.transaksi_id = detail_transaksi.transaksi_id
+        LEFT JOIN barang ON barang.barang_id = detail_transaksi.barang_id
+        WHERE transaksi.toko_id = :tokoId
+          AND transaksi.status = 'SELESAI'
+        GROUP BY detail_transaksi.barang_id
+        ORDER BY jumlah_terjual DESC
+        LIMIT :limit
+        """
+    )
+    fun barangTerlarisByToko(tokoId: String, limit: Int = 5): Flow<List<BarangTerlarisDenganNama>>
+
+    @Query(
+        """
+        SELECT COALESCE(SUM(detail_transaksi.hpp), 0)
+        FROM detail_transaksi
+        JOIN transaksi ON transaksi.transaksi_id = detail_transaksi.transaksi_id
+        WHERE transaksi.toko_id = :tokoId
+          AND transaksi.status = 'SELESAI'
+          AND transaksi.selesai_pada >= :mulai
+          AND transaksi.selesai_pada < :sampai
+        """
+    )
+    fun amatiTotalHppByToko(tokoId: String, mulai: Long, sampai: Long): Flow<Long>
 }
 
 @Dao
@@ -1041,6 +1144,25 @@ interface BatchStokDao {
 
     @Query("SELECT * FROM batch_stok WHERE jumlah_sisa > 0 AND tgl_expired <= :tanggal ORDER BY tgl_expired")
     fun bersisaSampai(tanggal: Long): Flow<List<BatchStok>>
+
+    @Query(
+        """
+        SELECT batch_stok.batch_id AS batch_id,
+               batch_stok.barang_id AS barang_id,
+               barang.nama AS nama_barang,
+               barang.satuan_dasar AS satuan_dasar,
+               batch_stok.jumlah_sisa AS jumlah_sisa,
+               batch_stok.tgl_expired AS tgl_expired
+        FROM batch_stok
+        JOIN barang ON barang.barang_id = batch_stok.barang_id
+        WHERE barang.toko_id = :tokoId
+          AND barang.aktif = 1
+          AND batch_stok.jumlah_sisa > 0
+          AND batch_stok.tgl_expired <= :batasTanggal
+        ORDER BY batch_stok.tgl_expired ASC
+        """
+    )
+    fun segeraExpiredByToko(tokoId: String, batasTanggal: Long): Flow<List<BatchSegeraExpired>>
 }
 
 @Dao
@@ -1095,6 +1217,17 @@ interface PengeluaranDao {
 
     @Query("SELECT COALESCE(SUM(nominal), 0) FROM pengeluaran WHERE toko_id = :toko AND tanggal >= :mulai AND tanggal <= :sampai AND dihapus = 0")
     suspend fun totalRentang(toko: String, mulai: Long, sampai: Long): Long
+
+    @Query(
+        """
+        SELECT COALESCE(SUM(nominal), 0) FROM pengeluaran
+        WHERE toko_id = :tokoId
+          AND tanggal >= :mulai
+          AND tanggal < :sampai
+          AND dihapus = 0
+        """
+    )
+    fun amatiTotalRentang(tokoId: String, mulai: Long, sampai: Long): Flow<Long>
 }
 
 @Dao

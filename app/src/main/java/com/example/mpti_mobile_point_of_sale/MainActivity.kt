@@ -246,6 +246,9 @@ class MainActivity : ComponentActivity() {
                             }
                             ScreenState.DASHBOARD -> {
                                 OwnerDashboardScreen(
+                                    onOpenDrawer = {
+                                        coroutineScope.launch { drawerState.open() }
+                                    },
                                     onSignOut = {
                                         sessionManager.clearSession()
                                         cashierViewModel.resetSession()
