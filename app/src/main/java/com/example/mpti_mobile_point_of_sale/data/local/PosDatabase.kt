@@ -1172,7 +1172,10 @@ abstract class PosDatabase : RoomDatabase() {
                     context.applicationContext,
                     PosDatabase::class.java,
                     "pos_database"
-                ).fallbackToDestructiveMigration(dropAllTables = true).build()
+                )
+                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
                 INSTANCE = instance
                 instance
             }
